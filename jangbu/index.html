@@ -33,7 +33,7 @@ h2{font-size:16.5px;margin:0 0 10px;display:flex;justify-content:space-between;a
 .muted{color:var(--m);font-size:12.5px}
 .btn{background:var(--k);color:#fff;border:0;border-radius:8px;padding:10px 16px;font-size:14.5px;font-weight:600;cursor:pointer}
 .btn.y{background:var(--y);color:#111}.btn.s{background:#fff;color:var(--k);border:1px solid var(--k)}.btn.d{background:var(--r)}
-.btn.sm{padding:5px 10px;font-size:13px}
+.btn.sm{padding:5px 10px;font-size:13px;white-space:nowrap}
 .fab{position:fixed;right:16px;bottom:18px;z-index:6;background:var(--y);color:#111;border:0;border-radius:30px;padding:15px 22px;font-size:16px;font-weight:800;box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer}
 .row{display:flex;justify-content:space-between;gap:10px;padding:11px 2px;border-bottom:1px solid var(--line);cursor:pointer;align-items:center}
 .row:last-child{border-bottom:0}.row .a{font-weight:700;white-space:nowrap}.row .s{font-size:13px;color:var(--m);margin-top:2px}
@@ -58,6 +58,15 @@ label{display:block;font-size:12.5px;color:var(--m);margin:0 0 4px}
 .ph button{position:absolute;top:-6px;right:-6px;border:0;background:var(--r);color:#fff;border-radius:50%;width:22px;height:22px;cursor:pointer;font-size:13px}
 .login{max-width:360px;margin:60px auto}
 .filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}.filters>*{flex:1;min-width:120px}
+.it{width:100%;border-collapse:collapse;font-size:14px}.it td{padding:3px;border:0;text-align:left}.it input{padding:8px}.it .n{width:52px}.it .u{width:92px}.it .x{width:34px}
+.it .t{text-align:right;white-space:nowrap;padding-right:4px}
+#qdoc{background:#fff;color:#111;padding:26px 22px;max-width:640px;margin:0 auto;font-size:13.5px;line-height:1.55}
+#qdoc h1{text-align:center;letter-spacing:10px;font-size:24px;margin:0 0 18px}
+#qdoc table{width:100%;border-collapse:collapse;margin:8px 0}#qdoc th,#qdoc td{border:1px solid #999;padding:6px 7px;white-space:normal;text-align:left}#qdoc th{background:#f2f2f2;color:#111;font-size:12.5px;text-align:center}
+#qdoc td.r{text-align:right}#qdoc td.c{text-align:center}#qdoc .tot{font-size:16px;font-weight:800;background:#fff8d6}
+#qdoc .hd{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}#qdoc .biz{font-size:12.5px;text-align:right;white-space:nowrap}
+#qdoc .biz b{font-size:15px;display:block}
+@media print{body *{visibility:hidden}#qdoc,#qdoc *{visibility:visible}#qdoc{position:absolute;left:0;top:0;width:100%;max-width:none;padding:10mm}#modal{position:static;background:none;padding:0}}
 .list-x{display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.list-x span{flex:1}
 </style>
 </head>
@@ -84,7 +93,7 @@ const addMonths = (d, n) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCMont
 const ST = { quote:'견적만', booked:'예약', done:'완료', cancel:'취소' };
 const PAY = ['계좌이체','현금','카드','미정'];
 const RCPT = ['미발행','현금영수증','세금계산서','카드 결제'];
-let S = { work_types:[], sources:[], as_months:12 }, JOBS = [], cur = 'home', isOwner = false;
+let S = { work_types:[], sources:[], as_months:12, biz:{}, quote_valid_days:14, quote_note:'' }, JOBS = [], cur = 'home', isOwner = false;
 async function q(p){ const r = await p; if (r.error){ alert('오류: ' + r.error.message); throw r.error; } return r.data; }
 const margin = j => (j.amount||0) - (j.material_cost||0) - (j.labor_cost||0) - (j.other_cost||0);
 const unpaid = j => j.status === 'done' ? Math.max(0, (j.amount||0) - (j.paid_amount||0)) : 0;
@@ -207,9 +216,9 @@ function modal(h){ $('#mb').innerHTML = h; $('#modal').style.display = 'flex'; $
 function closeM(){ $('#modal').style.display = 'none'; }
 const opts = (arr, v) => { const a = [...arr]; if (v && !a.includes(v)) a.push(v); return '<option value=""></option>' + a.map(x => `<option ${x===v?'selected':''}>${esc(x)}</option>`).join(''); };
 function jobM(id){
-  const j = id ? JOBS.find(x => x.id === id) : { job_date: today(), status: 'done', pay_method: '계좌이체', receipt: '미발행', amount:0, material_cost:0, labor_cost:0, other_cost:0, paid_amount:0, photos:[] };
-  PH = [...(j.photos || [])];
-  const n = (k, l, ph='') => `<div><label>${l}</label><input name="${k}" inputmode="numeric" value="${j[k] ? (+j[k]).toLocaleString('ko-KR') : ''}" placeholder="${ph||'0'}" oninput="numFmt(this);calc()"></div>`;
+  const j = id ? JOBS.find(x => x.id === id) : { job_date: today(), status: 'done', pay_method: '계좌이체', receipt: '미발행', amount:0, material_cost:0, labor_cost:0, other_cost:0, paid_amount:0, photos:[], items:[], vat_separate:true };
+  PH = [...(j.photos || [])]; IT = (j.items || []).map(x => ({...x})); if (!IT.length) IT.push({ name:'', qty:1, price:0 });
+  const n = (k, l, ph='') => `<div><label>${l}</label><input name="${k}" inputmode="numeric" ${k==='amount'?'onfocus="this.dataset.auto=0"':''} value="${j[k] ? (+j[k]).toLocaleString('ko-KR') : ''}" placeholder="${ph||'0'}" oninput="numFmt(this);calc()"></div>`;
   modal(`<h2>${id ? '현장 수정' : '새 현장'}</h2>
   <form id="jf" onsubmit="return false">
   <div class="chips" id="stc" style="margin-bottom:12px">${Object.entries(ST).map(([v,t]) => `<button type="button" data-v="${v}" class="${j.status===v?'on':''}">${t}</button>`).join('')}</div>
@@ -222,6 +231,13 @@ function jobM(id){
     <div class="w"><label>작업 내용</label><textarea name="detail" placeholder="예: 주방 싱크대 하수 배관 교체 2m">${esc(j.detail)}</textarea></div>
     <div><label>일감 들어온 곳</label><select name="source">${opts(S.sources, j.source)}</select></div>
   </div>
+  <div class="sec">견적 항목 <span class="muted" style="font-weight:400">견적서에 나가는 내용</span></div>
+  <table class="it"><tbody id="its"></tbody></table>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px">
+    <button type="button" class="btn s sm" onclick="itAdd()">+ 항목</button>
+    <label style="display:flex;align-items:center;gap:6px;margin:0;font-size:13.5px;color:var(--t)"><input type="checkbox" name="vat_separate" style="width:auto" ${j.vat_separate!==false?'checked':''} onchange="itCalc()">부가세 별도 (10% 더함)</label>
+    <span style="flex:1"></span><b id="itsum"></b></div>
+  <div style="margin-top:8px"><label>견적서 안내 문구</label><textarea name="quote_note" placeholder="비우면 설정의 기본 문구가 들어가요">${esc(j.quote_note)}</textarea></div>
   <div class="sec">돈</div>
   <div class="f">
     ${n('amount','받을 금액 (총액)')}${n('material_cost','자재비')}${n('labor_cost','인건비 (같이 간 사람)')}${n('other_cost','기타 경비 (기름·주차 등)')}
@@ -245,10 +261,10 @@ function jobM(id){
     <div class="w"><label>메모</label><textarea name="memo">${esc(j.memo)}</textarea></div>
   </div>
   <div class="act">${id ? `<button type="button" class="btn d" onclick="delJob('${id}')">삭제</button><span style="flex:1"></span>` : ''}
-    <button type="button" class="btn s" onclick="closeM()">닫기</button><button type="button" class="btn y" id="sv" onclick="saveJob('${id||''}')">저장</button></div>
+    <button type="button" class="btn s" onclick="closeM()">닫기</button><button type="button" class="btn s" onclick="saveJob('${id||''}', true)">견적서</button><button type="button" class="btn y" id="sv" onclick="saveJob('${id||''}')">저장</button></div>
   </form>`);
   $('#stc').onclick = e => { const b = e.target.closest('button'); if (!b) return; $('#stc').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); };
-  calc(); drawPh();
+  calc(); drawPh(); itDraw();
 }
 function numFmt(i){ const v = i.value.replace(/[^\d]/g,''); i.value = v ? (+v).toLocaleString('ko-KR') : ''; }
 const fv = k => { const e = $('#jf').elements[k]; return e ? (e.type === 'checkbox' ? e.checked : e.value) : ''; };
@@ -259,6 +275,23 @@ function calc(){
   $('#sum').innerHTML = `<span>남는 돈 (마진)</span><b style="color:${m<0?'var(--r)':'var(--g)'}">${won(m)}${a?` (${Math.round(m/a*100)}%)`:''}</b>
     <span class="muted">이 중 낼 부가세 (대략)</span><b class="muted">${won(Math.max(0,vat))}</b>
     <span class="muted">부가세 빼고 남는 돈</span><b class="muted">${won(m - Math.max(0,vat))}</b>`;
+}
+let IT = [];
+const itTotal = () => IT.reduce((a,x) => a + Math.round((+x.qty||0) * (+x.price||0)), 0);
+function itDraw(){
+  $('#its').innerHTML = IT.map((x,i) => `<tr><td><input placeholder="품목" value="${esc(x.name)}" oninput="IT[${i}].name=this.value"></td>
+    <td class="n"><input inputmode="decimal" value="${x.qty??''}" placeholder="수량" oninput="IT[${i}].qty=this.value.replace(/[^\d.]/g,'');itCalc()"></td>
+    <td class="u"><input inputmode="numeric" value="${x.price?(+x.price).toLocaleString('ko-KR'):''}" placeholder="단가" oninput="numFmt(this);IT[${i}].price=+this.value.replace(/[^\d]/g,'')||0;itCalc()"></td>
+    <td class="t" id="itt${i}"></td><td class="x"><button type="button" class="btn s sm" onclick="itDel(${i})">×</button></td></tr>`).join('');
+  itCalc();
+}
+function itAdd(){ IT.push({ name:'', qty:1, price:0 }); itDraw(); }
+function itDel(i){ IT.splice(i,1); if (!IT.length) IT.push({ name:'', qty:1, price:0 }); itDraw(); }
+function itCalc(){
+  IT.forEach((x,i) => { const e = $('#itt'+i); if (e) e.textContent = Math.round((+x.qty||0)*(+x.price||0)).toLocaleString('ko-KR'); });
+  const sub = itTotal(), tot = fv('vat_separate') ? sub + Math.round(sub/10) : sub, a = $('#jf').elements.amount;
+  $('#itsum').innerHTML = sub ? `합계 ${won(tot)} <button type="button" class="btn s sm" onclick="$('#jf').elements.amount.value='${tot.toLocaleString('ko-KR')}';calc()">받을 금액에 넣기</button>` : '';
+  if (sub && (!fn('amount') || a.dataset.auto === '1')){ a.value = tot.toLocaleString('ko-KR'); a.dataset.auto = '1'; calc(); }
 }
 function payAll(){ const e = $('#jf').elements; e.paid_amount.value = fn('amount').toLocaleString('ko-KR'); if (!e.paid_date.value) e.paid_date.value = today(); }
 function setAs(m){ const d = fv('job_date') || today(); $('#jf').elements.as_until.value = addMonths(d, m); }
@@ -287,19 +320,23 @@ async function addPh(files){
   drawPh();
 }
 function rmPh(i){ if (confirm('이 사진을 뺄까요? (저장해야 반영돼요)')){ PH.splice(i,1); drawPh(); } }
-async function saveJob(id){
+async function saveJob(id, showQuote){
   const st = $('#stc .on')?.dataset.v || 'done';
   if (!fv('job_date')) return alert('작업 날짜를 넣어 주세요');
   const o = { status: st, job_date: fv('job_date'), work_type: fv('work_type') || null, customer_name: fv('customer_name').trim() || null, phone: fv('phone').trim() || null,
     address: fv('address').trim() || null, detail: fv('detail').trim() || null, source: fv('source') || null,
     amount: fn('amount'), material_cost: fn('material_cost'), labor_cost: fn('labor_cost'), other_cost: fn('other_cost'), material_doc: !!fv('material_doc'),
     pay_method: fv('pay_method') || null, paid_amount: fn('paid_amount'), paid_date: fv('paid_date') || null, receipt: fv('receipt') || null,
-    as_until: fv('as_until') || null, memo: fv('memo').trim() || null, photos: PH, updated_at: new Date().toISOString() };
-  if (st === 'done' && !o.as_until && S.as_months) o.as_until = addMonths(o.job_date, +S.as_months);
+    as_until: fv('as_until') || null, memo: fv('memo').trim() || null, photos: PH,
+    items: IT.filter(x => x.name.trim() || +x.price).map(x => ({ name: x.name.trim(), qty: +x.qty || 0, price: +x.price || 0 })), vat_separate: !!fv('vat_separate'), quote_note: fv('quote_note').trim() || null, updated_at: new Date().toISOString() };
+  if (showQuote && st === 'done' && !id) o.status = 'quote';
+  if (o.status === 'done' && !o.as_until && S.as_months) o.as_until = addMonths(o.job_date, +S.as_months);
   $('#sv').disabled = true;
-  try { id ? await q(sb.from('seolbi_jobs').update(o).eq('id', id)) : await q(sb.from('seolbi_jobs').insert(o)); }
+  let saved;
+  try { saved = id ? (await q(sb.from('seolbi_jobs').update(o).eq('id', id).select()))[0] : (await q(sb.from('seolbi_jobs').insert(o).select()))[0]; }
   finally { const b = $('#sv'); if (b) b.disabled = false; }
-  closeM(); await loadJobs(); go(cur);
+  await loadJobs(); go(cur);
+  if (showQuote) quoteView(saved.id); else closeM();
 }
 async function delJob(id){
   if (!confirm('이 현장 기록을 지울까요? 되돌릴 수 없어요.')) return;
@@ -307,6 +344,45 @@ async function delJob(id){
   await q(sb.from('seolbi_jobs').delete().eq('id', id));
   if (j && j.photos && j.photos.length) await sb.storage.from('seolbi').remove(j.photos);
   closeM(); await loadJobs(); go(cur);
+}
+
+/* ---------- 견적서 ---------- */
+function quoteView(id){
+  const j = JOBS.find(x => x.id === id); if (!j) return;
+  const b = S.biz || {}, items = (j.items && j.items.length) ? j.items : [{ name: j.work_type || '설비 작업', qty: 1, price: j.vat_separate ? Math.round((j.amount||0)/1.1) : (j.amount||0) }];
+  const sub = items.reduce((a,x) => a + Math.round(x.qty*x.price), 0), vat = j.vat_separate ? Math.round(sub/10) : 0, tot = sub + vat;
+  const ct = Date.parse(j.created_at || ''), d = isNaN(ct) ? today() : new Date(ct + 9*3600e3).toISOString().slice(0,10);
+  const valid = new Date(Date.parse(d) + (+S.quote_valid_days||14)*864e5).toISOString().slice(0,10);
+  const note = (j.quote_note || S.quote_note || '').trim();
+  const no = 'HG-' + d.replaceAll('-','').slice(2) + '-' + j.id.slice(0,4).toUpperCase();
+  modal(`<div id="qdoc">
+    <h1>견 적 서</h1>
+    <div class="hd"><div>
+      <div style="font-size:16px"><b>${esc(j.customer_name || '')}</b> 님 귀하</div>
+      <div style="margin-top:6px">견적일 ${d} · 견적번호 ${no}</div>
+      <div>유효기간 ${valid}까지</div>
+      ${j.address ? `<div>현장 ${esc(j.address)}</div>` : ''}</div>
+      <div class="biz"><b>${esc(b.name || '한강제일설비')}</b>${b.no ? '사업자번호 ' + esc(b.no) + '<br>' : ''}${b.ceo ? '대표 ' + esc(b.ceo) + '<br>' : ''}${b.phone ? '연락처 ' + esc(b.phone) + '<br>' : ''}${b.addr ? esc(b.addr) : ''}</div></div>
+    <p style="margin:14px 0 4px">아래와 같이 견적합니다.</p>
+    <table><tr><td class="tot c" style="width:28%">합계 금액</td><td class="tot r">${won(tot)} ${j.vat_separate ? '(부가세 포함)' : ''}</td></tr></table>
+    ${j.detail ? `<p style="margin:10px 0 0"><b>작업 내용</b> ${esc(j.detail)}</p>` : ''}
+    <table><tr><th style="width:8%">No</th><th>품목</th><th style="width:13%;white-space:nowrap">수량</th><th style="width:19%">단가</th><th style="width:21%">금액</th></tr>
+      ${items.map((x,i) => `<tr><td class="c">${i+1}</td><td>${esc(x.name)}</td><td class="c">${x.qty}</td><td class="r">${(+x.price).toLocaleString('ko-KR')}</td><td class="r">${Math.round(x.qty*x.price).toLocaleString('ko-KR')}</td></tr>`).join('')}
+      <tr><td colspan="4" class="r">공급가액</td><td class="r">${sub.toLocaleString('ko-KR')}</td></tr>
+      ${j.vat_separate ? `<tr><td colspan="4" class="r">부가세 (10%)</td><td class="r">${vat.toLocaleString('ko-KR')}</td></tr>` : ''}
+      <tr><td colspan="4" class="r"><b>합계</b></td><td class="r"><b>${tot.toLocaleString('ko-KR')}</b></td></tr></table>
+    ${b.bank ? `<p style="margin:8px 0 0"><b>입금 계좌</b> ${esc(b.bank)}</p>` : ''}
+    ${note ? `<div style="margin-top:10px;font-size:12.5px;white-space:pre-line">${esc(note)}</div>` : ''}
+  </div>
+  <div class="act"><button class="btn s" onclick="closeM()">닫기</button><button class="btn s" onclick="jobM('${j.id}')">고치기</button><button class="btn s" onclick="window.print()">PDF 저장·인쇄</button><button class="btn s" onclick="qShare('${esc(j.customer_name||'')}', true)">이미지 다운로드</button><button class="btn y" onclick="qShare('${esc(j.customer_name||'')}')">문자·카톡으로 보내기</button></div>`);
+}
+async function qShare(name, dl){
+  if (!window.html2canvas) await new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); }).catch(() => alert('이미지 만들기 도구를 못 불러왔어요. PDF·인쇄로 저장해 주세요.'));
+  if (!window.html2canvas) return;
+  const c = await html2canvas($('#qdoc'), { scale: 2, backgroundColor: '#fff' });
+  const blob = await new Promise(r => c.toBlob(r, 'image/png')), fname = `견적서_${name || '손님'}.png`, file = new File([blob], fname, { type: 'image/png' });
+  if (!dl && navigator.canShare && navigator.canShare({ files: [file] })){ try { await navigator.share({ files: [file], title: '견적서' }); return; } catch(e){ if (e.name === 'AbortError') return; } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fname; a.click();
 }
 
 /* ---------- 월 합계 · 세무용 내려받기 ---------- */
@@ -357,6 +433,11 @@ V.set = async () => {
       <button class="btn s sm" onclick="mvItem('${k}',${i},-1)" ${i?'':'disabled'}>↑</button><button class="btn s sm" onclick="rmItem('${k}',${i})">빼기</button></div>`).join('')}
     <div style="display:flex;gap:6px;margin-top:8px"><input id="add_${k}" placeholder="새 항목"><button class="btn sm" onclick="addItem('${k}')">추가</button></div></div>`;
   M.innerHTML = `${lst('work_types','작업 종류')}${lst('sources','일감 들어온 곳')}
+  <div class="card"><h2>사업자 정보 <span class="muted">견적서에 들어가요</span></h2><div class="f" id="bizf">
+    ${[['name','상호'],['no','사업자번호'],['ceo','대표자 (비우면 안 나옴)'],['phone','연락처'],['addr','주소 (비우면 안 나옴)'],['bank','입금 계좌 (예: 국민 000-00-0000 예금주)']].map(([k,l]) => `<div${k==='addr'||k==='bank'?' class="w"':''}><label>${l}</label><input data-k="${k}" value="${esc((S.biz||{})[k])}"></div>`).join('')}
+    <div><label>견적 유효기간 (일)</label><input id="qvd" inputmode="numeric" value="${S.quote_valid_days||14}"></div>
+    <div class="w"><label>견적서 기본 안내 문구</label><textarea id="qnote">${esc(S.quote_note||'')}</textarea></div></div>
+    <div class="act"><button class="btn sm" onclick="saveBiz()">저장</button></div></div>
   <div class="card"><h2>A/S 기본 기간</h2><p class="muted">'완료'로 저장할 때 A/S 날짜를 비워 두면 이 기간으로 자동으로 넣어요.</p>
     <div style="display:flex;gap:6px"><select id="asm">${[0,3,6,12,24].map(m => `<option value="${m}" ${+S.as_months===m?'selected':''}>${m?m+'개월':'자동으로 안 넣음'}</option>`).join('')}</select><button class="btn sm" onclick="setAsM()">저장</button></div></div>
   <div class="card"><h2>같이 쓸 사람</h2><p class="muted">대표님은 항상 볼 수 있어요. 다른 사람(예: 사모님)은 이 화면에서 먼저 가입한 뒤, 여기서 그 이메일을 추가하면 돼요.</p>
@@ -364,6 +445,7 @@ V.set = async () => {
     ${isOwner ? `<div style="display:flex;gap:6px;margin-top:8px"><input id="mem" type="email" placeholder="이메일"><button class="btn sm" onclick="setMem($('#mem').value,true)">추가</button></div>` : ''}</div>
   <div class="card"><h2>휴대폰 홈 화면에 앱처럼 두기</h2><p class="muted">크롬 메뉴(⋮) → '홈 화면에 추가'를 누르면 앱처럼 바로 열려요.</p></div>`;
 };
+function saveBiz(){ S.biz = {}; document.querySelectorAll('#bizf [data-k]').forEach(i => S.biz[i.dataset.k] = i.value.trim()); S.quote_valid_days = +$('#qvd').value.replace(/\D/g,'') || 14; S.quote_note = $('#qnote').value.trim(); saveS(); alert('저장했어요'); }
 async function saveS(){ await q(sb.from('seolbi_settings').update({ data: S, updated_at: new Date().toISOString() }).eq('id', 1)); V.set(); }
 function addItem(k){ const v = $('#add_' + k).value.trim(); if (!v || S[k].includes(v)) return; S[k].push(v); saveS(); }
 function rmItem(k, i){ if (confirm(`'${S[k][i]}'을(를) 목록에서 뺄까요? 이미 적은 현장 기록은 그대로예요.`)){ S[k].splice(i,1); saveS(); } }

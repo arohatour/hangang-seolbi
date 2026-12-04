@@ -66,3 +66,7 @@ insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_typ
 create policy o_sel on storage.objects for select to authenticated using (bucket_id = 'seolbi' and private.can_seolbi());
 create policy o_ins on storage.objects for insert to authenticated with check (bucket_id = 'seolbi' and private.can_seolbi());
 create policy o_del on storage.objects for delete to authenticated using (bucket_id = 'seolbi' and private.can_seolbi());
+
+-- 견적서 (2026-12-05)
+alter table public.seolbi_jobs add column items jsonb not null default '[]'::jsonb, add column vat_separate boolean not null default true, add column quote_note text;
+-- 설정에 사업자 정보(biz)·견적 유효기간·기본 안내 문구 추가 (seolbi_settings.data)
