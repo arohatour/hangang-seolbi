@@ -65,8 +65,19 @@ footer{background:var(--teal2);color:#B8B2A2;padding:24px 0;font-size:13px;text-
 .bar .c{background:var(--yellow);color:var(--teal)}.bar .m{background:var(--teal);color:#fff}
 @media(min-width:900px){body{padding-bottom:0}.bar{display:none}}
 </style>
+<meta name="robots" content="noindex, nofollow">
+<style>#gate{position:fixed;inset:0;z-index:99999;background:#111;display:flex;align-items:center;justify-content:center;font-family:sans-serif}#gate form{background:#fff;border-radius:12px;padding:24px;width:280px;text-align:center}#gate input{width:100%;padding:10px;margin:12px 0;border:1px solid #ccc;border-radius:8px;font-size:16px}#gate button{width:100%;padding:10px;border:0;border-radius:8px;background:#f5c400;font-weight:700;font-size:15px}</style>
 </head>
 <body>
+<!-- 오픈 전 비밀번호 화면 (오픈할 때 이 블록과 noindex 줄을 지우면 됨) -->
+<div id="gate"><form onsubmit="return gok(event)"><b>한강제일설비</b><div style="font-size:13px;color:#777;margin-top:6px">오픈 준비 중입니다</div><input id="gpw" type="password" placeholder="비밀번호" autofocus><button>들어가기</button><div id="gerr" style="display:none;color:#c0392b;font-size:13px;margin-top:8px">비밀번호가 맞지 않아요</div></form></div>
+<script>
+const GH='cc128b1b6a3a079682da8afae18e0251f3f31c9d16fad084f3957a17448f01ae';
+async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+async function gok(e){e.preventDefault();if(await sha(document.getElementById('gpw').value)===GH){try{sessionStorage.setItem('hg_ok','1')}catch(_){}document.getElementById('gate').remove()}else document.getElementById('gerr').style.display='block';return false}
+try{if(sessionStorage.getItem('hg_ok')==='1')document.getElementById('gate').remove()}catch(_){}
+</script>
+
 
 <header><div class="wrap">
   <a href="#" class="logo wm" aria-label="한강제일설비">한강<b>제일</b>설비</a>
