@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>한강제일설비 장부</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#111111">
+<link rel="apple-touch-icon" href="icons/192.png">
+<link rel="icon" type="image/png" href="icons/192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="설비 장부">
+<meta name="robots" content="noindex, nofollow">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--k:#111;--y:#f5c400;--bg:#f4f4f2;--line:#e2e2de;--t:#1d1d1d;--m:#7a7a74;--r:#c0392b;--g:#1e7a3c}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,"Pretendard","Malgun Gothic",sans-serif;background:var(--bg);color:var(--t);font-size:15px}
+header{background:var(--k);color:#fff;position:sticky;top:0;z-index:5;padding:10px 14px 0}
+.top{display:flex;align-items:center;gap:10px}
+.logo{font-weight:800;font-size:17px;letter-spacing:-.3px;flex:1}.logo b{color:var(--y)}
+.top a{color:#bbb;font-size:12.5px}
+nav{display:flex;gap:2px;overflow-x:auto;margin-top:8px}
+nav button{background:none;border:0;color:#ccc;padding:10px 14px;font-size:15px;font-weight:600;border-bottom:3px solid transparent;white-space:nowrap;cursor:pointer}
+nav button.on{color:#fff;border-color:var(--y)}
+main{max-width:1000px;margin:0 auto;padding:14px 12px 90px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+h2{font-size:16.5px;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:12px}
+.st{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px}
+.st .l{color:var(--m);font-size:12.5px}.st .v{font-size:21px;font-weight:800;margin-top:2px}
+.muted{color:var(--m);font-size:12.5px}
+.btn{background:var(--k);color:#fff;border:0;border-radius:8px;padding:10px 16px;font-size:14.5px;font-weight:600;cursor:pointer}
+.btn.y{background:var(--y);color:#111}.btn.s{background:#fff;color:var(--k);border:1px solid var(--k)}.btn.d{background:var(--r)}
+.btn.sm{padding:5px 10px;font-size:13px}
+.fab{position:fixed;right:16px;bottom:18px;z-index:6;background:var(--y);color:#111;border:0;border-radius:30px;padding:15px 22px;font-size:16px;font-weight:800;box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer}
+.row{display:flex;justify-content:space-between;gap:10px;padding:11px 2px;border-bottom:1px solid var(--line);cursor:pointer;align-items:center}
+.row:last-child{border-bottom:0}.row .a{font-weight:700;white-space:nowrap}.row .s{font-size:13px;color:var(--m);margin-top:2px}
+.tag{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;background:#eee;margin-left:4px;font-weight:500}
+.tag.r{background:#fbe2df;color:var(--r)}.tag.g{background:#e3f3e8;color:var(--g)}.tag.y{background:#fff4c2;color:#7a5d00}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th{color:var(--m);font-weight:500;font-size:12px}
+th:first-child,td:first-child{text-align:left}
+input,select,textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff}
+textarea{min-height:70px}
+label{display:block;font-size:12.5px;color:var(--m);margin:0 0 4px}
+.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 12px}.f .w{grid-column:1/-1}
+.sec{font-weight:700;font-size:13.5px;margin:14px 0 8px;padding-top:10px;border-top:1px dashed var(--line)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{border:1px solid var(--line);background:#fff;border-radius:16px;padding:6px 12px;font-size:13.5px;cursor:pointer}
+.chips button.on{background:var(--k);color:#fff;border-color:var(--k)}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-start;justify-content:center;padding:16px 8px;overflow:auto;z-index:10}
+#modal .box{background:#fff;border-radius:14px;width:100%;max-width:720px;padding:16px}
+.act{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+.sum{background:#fafaf7;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px;display:grid;grid-template-columns:1fr auto;gap:4px 10px;margin-top:10px}
+.sum b{text-align:right}
+.ph{display:flex;flex-wrap:wrap;gap:8px}.ph div{position:relative}.ph img{width:86px;height:86px;object-fit:cover;border-radius:8px;border:1px solid var(--line);cursor:pointer}
+.ph button{position:absolute;top:-6px;right:-6px;border:0;background:var(--r);color:#fff;border-radius:50%;width:22px;height:22px;cursor:pointer;font-size:13px}
+.login{max-width:360px;margin:60px auto}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}.filters>*{flex:1;min-width:120px}
+.list-x{display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.list-x span{flex:1}
+</style>
+</head>
+<body>
+<header id="hd" style="display:none">
+  <div class="top"><div class="logo">한강제일<b>설비</b> 장부</div><a href="#" id="out">로그아웃</a></div>
+  <nav id="nav">
+    <button data-k="home">홈</button><button data-k="jobs">현장</button><button data-k="money">월 합계</button><button data-k="set">설정</button>
+  </nav>
+</header>
+<main id="M"></main>
+<button class="fab" id="fab" style="display:none" onclick="jobM()">+ 새 현장</button>
+<div id="modal"><div class="box" id="mb"></div></div>
+
+<script>
+/* 한강제일설비 장부 — 설비 현장·매출·마진 기록 (아로하와 별도 DB) */
+const sb = supabase.createClient('https://ahlboiggplrrgrfzvfvx.supabase.co', 'sb_publishable_JNwvSu1i3DAB8znpTEfQgw_2QEIRkPR');
+const $ = s => document.querySelector(s), M = $('#M');
+const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const won = n => (Math.round(+n||0)).toLocaleString('ko-KR') + '원';
+const man = n => { n = Math.round(+n||0); return Math.abs(n) >= 10000 ? (n/10000).toLocaleString('ko-KR',{maximumFractionDigits:1}) + '만' : n.toLocaleString('ko-KR'); };
+const today = () => new Date(Date.now() + 9*3600e3).toISOString().slice(0,10);
+const addMonths = (d, n) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCMonth(x.getUTCMonth() + n); return x.toISOString().slice(0,10); };
+const ST = { quote:'견적만', booked:'예약', done:'완료', cancel:'취소' };
+const PAY = ['계좌이체','현금','카드','미정'];
+const RCPT = ['미발행','현금영수증','세금계산서','카드 결제'];
+let S = { work_types:[], sources:[], as_months:12 }, JOBS = [], cur = 'home', isOwner = false;
+async function q(p){ const r = await p; if (r.error){ alert('오류: ' + r.error.message); throw r.error; } return r.data; }
+const margin = j => (j.amount||0) - (j.material_cost||0) - (j.labor_cost||0) - (j.other_cost||0);
+const unpaid = j => j.status === 'done' ? Math.max(0, (j.amount||0) - (j.paid_amount||0)) : 0;
+const live = j => j.status === 'done';
+
+/* ---------- 로그인 · 가입 (처음 가입한 사람이 대표) ---------- */
+async function init(){
+  const { data:{ session } } = await sb.auth.getSession();
+  if (!session) return loginView();
+  if (sb.auth.mfa){
+    const { data:a } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (a && a.currentLevel !== 'aal2'){
+      const { data:f } = await sb.auth.mfa.listFactors();
+      const ok = ((f && f.all) || []).find(x => x.factor_type === 'totp' && x.status === 'verified');
+      if (ok) return mfaView(ok.id);
+    }
+  }
+  const uid = session.user.id;
+  await sb.rpc('seolbi_claim_first');
+  const mem = await sb.from('seolbi_members').select('role').eq('user_id', uid).maybeSingle();
+  isOwner = !!(mem.data && mem.data.role === 'owner');
+  if (!mem.data){
+    $('#hd').style.display = 'none'; $('#fab').style.display = 'none';
+    M.innerHTML = `<div class="card login"><h2>승인 대기</h2><p>대표님이 설정에서 이 이메일을 추가하면 쓸 수 있어요.</p><button class="btn s" onclick="logout()">로그아웃</button></div>`;
+    return;
+  }
+  const set = await q(sb.from('seolbi_settings').select('data').eq('id',1).maybeSingle());
+  if (set && set.data) S = Object.assign(S, set.data);
+  $('#hd').style.display = 'block'; $('#fab').style.display = 'block';
+  await loadJobs(); go(cur);
+}
+function loginView(){
+  $('#hd').style.display = 'none'; $('#fab').style.display = 'none';
+  M.innerHTML = `<div class="card login"><h2>한강제일설비 장부</h2>
+    <label>이메일</label><input id="em" type="email" autocomplete="username"><br><br>
+    <label>비밀번호 (8자 이상)</label><input id="pw" type="password" autocomplete="current-password"><br><br>
+    <button class="btn" style="width:100%" id="go">로그인</button>
+    <p class="muted" style="text-align:center"><a href="#" id="up">처음이면 가입하기</a> · <a href="#" id="fg">비밀번호 찾기</a></p></div>`;
+  const go = async () => { const r = await sb.auth.signInWithPassword({ email: $('#em').value.trim(), password: $('#pw').value }); if (r.error) return alert('이메일이나 비밀번호가 맞지 않아요. 가입 후 메일 확인을 했는지도 봐 주세요.'); init(); };
+  $('#up').onclick = async e => { e.preventDefault(); const email = $('#em').value.trim(), password = $('#pw').value;
+    if (!email || password.length < 8) return alert('이메일과 8자 이상 비밀번호를 넣고 눌러 주세요');
+    const r = await sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname } });
+    if (r.error) return alert(r.error.message);
+    if (!r.data.session) return alert('확인 메일을 보냈어요. 메일의 링크를 누른 뒤 로그인하세요.'); init(); };
+  $('#fg').onclick = async e => { e.preventDefault(); const email = $('#em').value.trim() || prompt('가입한 이메일') || ''; if (!email) return;
+    const r = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname }); if (r.error) return alert(r.error.message); alert('비밀번호 재설정 메일을 보냈어요.'); };
+  $('#go').onclick = go; $('#pw').onkeydown = e => { if (e.key === 'Enter') go(); };
+}
+function mfaView(fid){
+  $('#hd').style.display = 'none'; $('#fab').style.display = 'none';
+  M.innerHTML = `<div class="card login"><h2>2단계 인증</h2><p>인증 앱의 <b>6자리 코드</b>를 넣어 주세요.</p>
+    <input id="mc" inputmode="numeric" autocomplete="one-time-code" maxlength="6" style="font-size:22px;letter-spacing:6px;text-align:center"><br><br>
+    <button class="btn" style="width:100%" id="mg">확인</button><p><a href="#" onclick="logout();return false" class="muted">로그아웃</a></p></div>`;
+  const go = async () => { const r = await sb.auth.mfa.challengeAndVerify({ factorId: fid, code: $('#mc').value.replace(/\D/g,'') }); if (r.error) return alert('코드가 맞지 않아요'); init(); };
+  $('#mg').onclick = go; $('#mc').onkeydown = e => { if (e.key === 'Enter') go(); }; $('#mc').focus();
+}
+async function logout(){ await sb.auth.signOut(); init(); }
+$('#out').onclick = e => { e.preventDefault(); logout(); };
+
+/* ---------- 데이터 ---------- */
+async function loadJobs(){
+  JOBS = [];
+  for (let from = 0; ; from += 1000){
+    const d = await q(sb.from('seolbi_jobs').select('*').order('job_date',{ascending:false}).order('created_at',{ascending:false}).range(from, from + 999));
+    JOBS.push(...d); if (d.length < 1000) break;
+  }
+}
+function go(k){ cur = k; document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.k === k)); V[k](); window.scrollTo(0,0); }
+$('#nav').onclick = e => { const k = e.target.closest('button')?.dataset.k; if (k) go(k); };
+const V = {};
+
+/* ---------- 홈: 이번 달 숫자 · 못 받은 돈 · 예약 · A/S ---------- */
+V.home = () => {
+  const t = today(), ym = t.slice(0,7);
+  const mon = JOBS.filter(j => live(j) && j.job_date.startsWith(ym));
+  const sales = mon.reduce((a,j) => a + (j.amount||0), 0), mg = mon.reduce((a,j) => a + margin(j), 0);
+  const un = JOBS.filter(j => unpaid(j) > 0), unSum = un.reduce((a,j) => a + unpaid(j), 0);
+  const bk = JOBS.filter(j => j.status === 'booked').sort((a,b) => a.job_date < b.job_date ? -1 : 1);
+  const qt = JOBS.filter(j => j.status === 'quote');
+  const as = JOBS.filter(j => live(j) && j.as_until && j.as_until >= t).sort((a,b) => a.as_until < b.as_until ? -1 : 1);
+  M.innerHTML = `
+  <div class="grid">
+    <div class="st"><div class="l">${+ym.slice(5)}월 매출</div><div class="v">${man(sales)}</div></div>
+    <div class="st"><div class="l">${+ym.slice(5)}월 남은 돈(마진)</div><div class="v" style="color:var(--g)">${man(mg)}</div></div>
+    <div class="st"><div class="l">${+ym.slice(5)}월 완료 현장</div><div class="v">${mon.length}건</div></div>
+    <div class="st"><div class="l">못 받은 돈</div><div class="v" style="color:${unSum?'var(--r)':'inherit'}">${man(unSum)}</div></div>
+  </div>
+  ${un.length ? `<div class="card"><h2>못 받은 돈 <span class="muted">${un.length}건</span></h2>${un.map(j => rowH(j, `<span style="color:var(--r)">${won(unpaid(j))}</span>`)).join('')}</div>` : ''}
+  <div class="card"><h2>예약된 현장 <span class="muted">${bk.length}건</span></h2>${bk.map(j => rowH(j, j.job_date.slice(5).replace('-','/'))).join('') || '<p class="muted">없음</p>'}</div>
+  ${qt.length ? `<div class="card"><h2>견적만 낸 현장 <span class="muted">답 기다리는 중</span></h2>${qt.map(j => rowH(j, won(j.amount))).join('')}</div>` : ''}
+  <div class="card"><h2>A/S 기간 남은 현장 <span class="muted">${as.length}건</span></h2>${as.slice(0,30).map(j => rowH(j, `~${j.as_until.slice(2).replaceAll('-','.')}`)).join('') || '<p class="muted">없음</p>'}</div>`;
+};
+function rowH(j, right){
+  return `<div class="row" onclick="jobM('${j.id}')"><div><div>${esc(j.customer_name || '이름 없음')} <span class="tag ${j.status==='done'?'g':j.status==='cancel'?'':'y'}">${ST[j.status]}</span></div>
+    <div class="s">${j.job_date.slice(5).replace('-','/')} · ${esc(j.work_type || '')}${j.address ? ' · ' + esc(j.address.split(' ').slice(0,3).join(' ')) : ''}</div></div><div class="a">${right}</div></div>`;
+}
+
+/* ---------- 현장 목록 ---------- */
+let F = { m: today().slice(0,7), s: '', st: '' };
+V.jobs = () => {
+  const months = [...new Set([today().slice(0,7), ...JOBS.map(j => j.job_date.slice(0,7))])].sort().reverse();
+  const k = F.s.trim().toLowerCase().replace(/-/g,'');
+  const list = JOBS.filter(j => (!F.m || j.job_date.startsWith(F.m)) && (!F.st || j.status === F.st) &&
+    (!k || [j.customer_name, j.phone, j.address, j.work_type, j.detail, j.memo].join(' ').toLowerCase().replace(/-/g,'').includes(k)));
+  const done = list.filter(live);
+  M.innerHTML = `<div class="filters">
+    <select id="fm"><option value="">전체 기간</option>${months.map(m => `<option value="${m}" ${m===F.m?'selected':''}>${m.replace('-','년 ')}월</option>`).join('')}</select>
+    <select id="fst"><option value="">전체 상태</option>${Object.entries(ST).map(([v,t]) => `<option value="${v}" ${v===F.st?'selected':''}>${t}</option>`).join('')}</select>
+    <input id="fs" type="search" placeholder="이름·연락처·주소 검색" value="${esc(F.s)}"></div>
+  <div class="card"><h2>${list.length}건 <span class="muted">완료 매출 ${won(done.reduce((a,j)=>a+(j.amount||0),0))} · 마진 ${won(done.reduce((a,j)=>a+margin(j),0))}</span></h2>
+    ${list.map(j => rowH(j, `${won(j.amount)}${unpaid(j)?'<div style="font-size:12px;color:var(--r)">미수 '+won(unpaid(j))+'</div>':''}`)).join('') || '<p class="muted">없음</p>'}</div>`;
+  $('#fm').onchange = e => { F.m = e.target.value; V.jobs(); };
+  $('#fst').onchange = e => { F.st = e.target.value; V.jobs(); };
+  $('#fs').oninput = e => { F.s = e.target.value; clearTimeout(window._ft); window._ft = setTimeout(() => { V.jobs(); const i = $('#fs'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 300); };
+};
+
+/* ---------- 현장 입력·수정 ---------- */
+let PH = [];
+function modal(h){ $('#mb').innerHTML = h; $('#modal').style.display = 'flex'; $('#modal').scrollTop = 0; }
+function closeM(){ $('#modal').style.display = 'none'; }
+const opts = (arr, v) => { const a = [...arr]; if (v && !a.includes(v)) a.push(v); return '<option value=""></option>' + a.map(x => `<option ${x===v?'selected':''}>${esc(x)}</option>`).join(''); };
+function jobM(id){
+  const j = id ? JOBS.find(x => x.id === id) : { job_date: today(), status: 'done', pay_method: '계좌이체', receipt: '미발행', amount:0, material_cost:0, labor_cost:0, other_cost:0, paid_amount:0, photos:[] };
+  PH = [...(j.photos || [])];
+  const n = (k, l, ph='') => `<div><label>${l}</label><input name="${k}" inputmode="numeric" value="${j[k] ? (+j[k]).toLocaleString('ko-KR') : ''}" placeholder="${ph||'0'}" oninput="numFmt(this);calc()"></div>`;
+  modal(`<h2>${id ? '현장 수정' : '새 현장'}</h2>
+  <form id="jf" onsubmit="return false">
+  <div class="chips" id="stc" style="margin-bottom:12px">${Object.entries(ST).map(([v,t]) => `<button type="button" data-v="${v}" class="${j.status===v?'on':''}">${t}</button>`).join('')}</div>
+  <div class="f">
+    <div><label>작업 날짜</label><input type="date" name="job_date" value="${j.job_date||''}"></div>
+    <div><label>작업 종류</label><select name="work_type">${opts(S.work_types, j.work_type)}</select></div>
+    <div><label>손님 이름</label><input name="customer_name" value="${esc(j.customer_name)}"></div>
+    <div><label>연락처</label><input name="phone" type="tel" value="${esc(j.phone)}"></div>
+    <div class="w"><label>주소</label><input name="address" value="${esc(j.address)}" placeholder="예: 김포시 구래동 ○○아파트"></div>
+    <div class="w"><label>작업 내용</label><textarea name="detail" placeholder="예: 주방 싱크대 하수 배관 교체 2m">${esc(j.detail)}</textarea></div>
+    <div><label>일감 들어온 곳</label><select name="source">${opts(S.sources, j.source)}</select></div>
+  </div>
+  <div class="sec">돈</div>
+  <div class="f">
+    ${n('amount','받을 금액 (총액)')}${n('material_cost','자재비')}${n('labor_cost','인건비 (같이 간 사람)')}${n('other_cost','기타 경비 (기름·주차 등)')}
+    <div class="w" style="display:flex;align-items:center;gap:8px"><input type="checkbox" name="material_doc" style="width:auto" ${j.material_doc?'checked':''} onchange="calc()"><span style="font-size:13.5px">자재를 카드나 세금계산서로 샀어요 (부가세 공제용)</span></div>
+  </div>
+  <div class="sum" id="sum"></div>
+  <div class="sec">수금</div>
+  <div class="f">
+    <div><label>받는 방법</label><select name="pay_method">${opts(PAY, j.pay_method)}</select></div>
+    ${n('paid_amount','받은 돈')}
+    <div><label>받은 날</label><input type="date" name="paid_date" value="${j.paid_date||''}"></div>
+    <div><label>증빙</label><select name="receipt">${opts(RCPT, j.receipt)}</select></div>
+    <div class="w"><button type="button" class="btn s sm" onclick="payAll()">전액 받았어요</button></div>
+  </div>
+  <div class="sec">A/S · 사진 · 메모</div>
+  <div class="f">
+    <div><label>A/S 기간 끝나는 날</label><input type="date" name="as_until" value="${j.as_until||''}"></div>
+    <div style="display:flex;align-items:flex-end;gap:6px">${[3,6,12,24].map(m => `<button type="button" class="btn s sm" onclick="setAs(${m})">${m}개월</button>`).join('')}</div>
+    <div class="w"><label>현장 사진 (작업 전·후)</label><div class="ph" id="ph"></div>
+      <label class="btn s sm" style="display:inline-block;margin-top:8px;color:var(--k)">사진 추가<input type="file" accept="image/*" multiple hidden onchange="addPh(this.files)"></label></div>
+    <div class="w"><label>메모</label><textarea name="memo">${esc(j.memo)}</textarea></div>
+  </div>
+  <div class="act">${id ? `<button type="button" class="btn d" onclick="delJob('${id}')">삭제</button><span style="flex:1"></span>` : ''}
+    <button type="button" class="btn s" onclick="closeM()">닫기</button><button type="button" class="btn y" id="sv" onclick="saveJob('${id||''}')">저장</button></div>
+  </form>`);
+  $('#stc').onclick = e => { const b = e.target.closest('button'); if (!b) return; $('#stc').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); };
+  calc(); drawPh();
+}
+function numFmt(i){ const v = i.value.replace(/[^\d]/g,''); i.value = v ? (+v).toLocaleString('ko-KR') : ''; }
+const fv = k => { const e = $('#jf').elements[k]; return e ? (e.type === 'checkbox' ? e.checked : e.value) : ''; };
+const fn = k => +(String(fv(k)).replace(/[^\d]/g,'')) || 0;
+function calc(){
+  const a = fn('amount'), mt = fn('material_cost'), lb = fn('labor_cost'), ot = fn('other_cost'), m = a - mt - lb - ot;
+  const vat = Math.round(a/11) - (fv('material_doc') ? Math.round(mt/11) : 0);
+  $('#sum').innerHTML = `<span>남는 돈 (마진)</span><b style="color:${m<0?'var(--r)':'var(--g)'}">${won(m)}${a?` (${Math.round(m/a*100)}%)`:''}</b>
+    <span class="muted">이 중 낼 부가세 (대략)</span><b class="muted">${won(Math.max(0,vat))}</b>
+    <span class="muted">부가세 빼고 남는 돈</span><b class="muted">${won(m - Math.max(0,vat))}</b>`;
+}
+function payAll(){ const e = $('#jf').elements; e.paid_amount.value = fn('amount').toLocaleString('ko-KR'); if (!e.paid_date.value) e.paid_date.value = today(); }
+function setAs(m){ const d = fv('job_date') || today(); $('#jf').elements.as_until.value = addMonths(d, m); }
+async function drawPh(){
+  const box = $('#ph'); if (!box) return;
+  if (!PH.length){ box.innerHTML = '<span class="muted">사진 없음</span>'; return; }
+  const { data } = await sb.storage.from('seolbi').createSignedUrls(PH, 3600);
+  box.innerHTML = PH.map((p,i) => { const u = data && data[i] && data[i].signedUrl; return `<div><img src="${u||''}" onclick="window.open('${u||''}')"><button type="button" onclick="rmPh(${i})">×</button></div>`; }).join('');
+}
+async function shrink(file){
+  try {
+    const img = await createImageBitmap(file), s = Math.min(1, 1600 / Math.max(img.width, img.height));
+    const c = document.createElement('canvas'); c.width = Math.round(img.width*s); c.height = Math.round(img.height*s);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return await new Promise(r => c.toBlob(r, 'image/jpeg', .82));
+  } catch(e){ return file; }
+}
+async function addPh(files){
+  const box = $('#ph'); box.insertAdjacentHTML('beforeend', '<span class="muted" id="up">올리는 중…</span>');
+  for (const f of files){
+    const b = await shrink(f), path = `${today().slice(0,7)}/${crypto.randomUUID()}.jpg`;
+    const r = await sb.storage.from('seolbi').upload(path, b, { contentType: 'image/jpeg' });
+    if (r.error){ alert('사진을 못 올렸어요: ' + r.error.message); continue; }
+    PH.push(path);
+  }
+  drawPh();
+}
+function rmPh(i){ if (confirm('이 사진을 뺄까요? (저장해야 반영돼요)')){ PH.splice(i,1); drawPh(); } }
+async function saveJob(id){
+  const st = $('#stc .on')?.dataset.v || 'done';
+  if (!fv('job_date')) return alert('작업 날짜를 넣어 주세요');
+  const o = { status: st, job_date: fv('job_date'), work_type: fv('work_type') || null, customer_name: fv('customer_name').trim() || null, phone: fv('phone').trim() || null,
+    address: fv('address').trim() || null, detail: fv('detail').trim() || null, source: fv('source') || null,
+    amount: fn('amount'), material_cost: fn('material_cost'), labor_cost: fn('labor_cost'), other_cost: fn('other_cost'), material_doc: !!fv('material_doc'),
+    pay_method: fv('pay_method') || null, paid_amount: fn('paid_amount'), paid_date: fv('paid_date') || null, receipt: fv('receipt') || null,
+    as_until: fv('as_until') || null, memo: fv('memo').trim() || null, photos: PH, updated_at: new Date().toISOString() };
+  if (st === 'done' && !o.as_until && S.as_months) o.as_until = addMonths(o.job_date, +S.as_months);
+  $('#sv').disabled = true;
+  try { id ? await q(sb.from('seolbi_jobs').update(o).eq('id', id)) : await q(sb.from('seolbi_jobs').insert(o)); }
+  finally { const b = $('#sv'); if (b) b.disabled = false; }
+  closeM(); await loadJobs(); go(cur);
+}
+async function delJob(id){
+  if (!confirm('이 현장 기록을 지울까요? 되돌릴 수 없어요.')) return;
+  const j = JOBS.find(x => x.id === id);
+  await q(sb.from('seolbi_jobs').delete().eq('id', id));
+  if (j && j.photos && j.photos.length) await sb.storage.from('seolbi').remove(j.photos);
+  closeM(); await loadJobs(); go(cur);
+}
+
+/* ---------- 월 합계 · 세무용 내려받기 ---------- */
+let YR = today().slice(0,4);
+V.money = () => {
+  const years = [...new Set([today().slice(0,4), ...JOBS.map(j => j.job_date.slice(0,4))])].sort().reverse();
+  const d = JOBS.filter(j => live(j) && j.job_date.startsWith(YR));
+  const by = (key) => { const m = {}; d.forEach(j => { const k = key(j) || '미입력'; (m[k] = m[k] || []).push(j); }); return m; };
+  const agg = a => ({ n: a.length, s: a.reduce((x,j)=>x+(j.amount||0),0), mt: a.reduce((x,j)=>x+(j.material_cost||0),0), lb: a.reduce((x,j)=>x+(j.labor_cost||0),0),
+    ot: a.reduce((x,j)=>x+(j.other_cost||0),0), mg: a.reduce((x,j)=>x+margin(j),0), un: a.reduce((x,j)=>x+unpaid(j),0),
+    vat: a.reduce((x,j)=>x+Math.round((j.amount||0)/11)-(j.material_doc?Math.round((j.material_cost||0)/11):0),0) });
+  const mo = by(j => j.job_date.slice(0,7)), months = Object.keys(mo).sort();
+  const tot = agg(d);
+  const half = h => agg(d.filter(j => (+j.job_date.slice(5,7) <= 6) === (h === 1)));
+  const rows = months.map(m => { const a = agg(mo[m]); return `<tr><td>${+m.slice(5)}월</td><td>${a.n}</td><td>${man(a.s)}</td><td>${man(a.mt)}</td><td>${man(a.lb+a.ot)}</td><td><b>${man(a.mg)}</b></td><td>${a.s?Math.round(a.mg/a.s*100)+'%':'-'}</td><td style="color:${a.un?'var(--r)':'inherit'}">${a.un?man(a.un):'-'}</td></tr>`; }).join('');
+  const share = (o, title) => `<div class="card"><h2>${title}</h2><div class="tw"><table><tr><th>구분</th><th>건수</th><th>매출</th><th>마진</th></tr>${
+    Object.entries(o).map(([k,a]) => [k, agg(a)]).sort((x,y) => y[1].s - x[1].s).map(([k,a]) => `<tr><td>${esc(k)}</td><td>${a.n}</td><td>${man(a.s)}</td><td>${man(a.mg)}</td></tr>`).join('')}</table></div></div>`;
+  M.innerHTML = `<div class="filters"><select id="yr">${years.map(y => `<option ${y===YR?'selected':''}>${y}</option>`).join('')}</select>
+    <button class="btn s" onclick="csv()">엑셀 내려받기</button></div>
+  <div class="grid">
+    <div class="st"><div class="l">${YR}년 매출</div><div class="v">${man(tot.s)}</div></div>
+    <div class="st"><div class="l">${YR}년 마진</div><div class="v" style="color:var(--g)">${man(tot.mg)}</div></div>
+    <div class="st"><div class="l">완료 현장</div><div class="v">${tot.n}건</div></div>
+    <div class="st"><div class="l">못 받은 돈</div><div class="v" style="color:${tot.un?'var(--r)':'inherit'}">${man(tot.un)}</div></div>
+  </div>
+  <div class="card"><h2>월별 <span class="muted">완료 현장 기준 · 단위 원(만)</span></h2><div class="tw"><table>
+    <tr><th>월</th><th>건수</th><th>매출</th><th>자재비</th><th>인건비·경비</th><th>마진</th><th>마진율</th><th>미수</th></tr>${rows || '<tr><td colspan="8" class="muted">기록 없음</td></tr>'}</table></div></div>
+  <div class="card"><h2>부가세 대략 <span class="muted">일반과세자 · 매출의 1/11 − 카드·세금계산서로 산 자재의 1/11</span></h2><div class="tw"><table>
+    <tr><th>기간</th><th>매출</th><th>낼 부가세(대략)</th><th>신고 마감</th></tr>
+    <tr><td>1기 (1~6월)</td><td>${man(half(1).s)}</td><td>${man(Math.max(0,half(1).vat))}</td><td>${YR}-07-25</td></tr>
+    <tr><td>2기 (7~12월)</td><td>${man(half(2).s)}</td><td>${man(Math.max(0,half(2).vat))}</td><td>${+YR+1}-01-25</td></tr></table></div>
+    <p class="muted" style="margin:8px 0 0">실제 세액은 다른 매입(차량 기름·공구 등)과 공제에 따라 달라져요. 신고 전 세무 정리 때 다시 맞춰 봐요.</p></div>
+  ${share(by(j => j.source), '일감 들어온 곳별')}${share(by(j => j.work_type), '작업 종류별')}`;
+  $('#yr').onchange = e => { YR = e.target.value; V.money(); };
+};
+function csv(){
+  const h = ['작업날짜','상태','손님','연락처','주소','작업종류','작업내용','유입','받을금액','자재비','자재증빙','인건비','기타경비','마진','받는방법','받은돈','받은날','미수','증빙','AS까지','메모'];
+  const rows = JOBS.filter(j => j.job_date.startsWith(YR)).sort((a,b) => a.job_date < b.job_date ? -1 : 1).map(j => [j.job_date, ST[j.status], j.customer_name, j.phone, j.address, j.work_type, j.detail, j.source,
+    j.amount, j.material_cost, j.material_doc?'O':'', j.labor_cost, j.other_cost, margin(j), j.pay_method, j.paid_amount, j.paid_date, unpaid(j), j.receipt, j.as_until, j.memo]);
+  const c = '﻿' + [h, ...rows].map(r => r.map(x => { const s = String(x ?? ''); return /[",\n]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s; }).join(',')).join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([c], { type: 'text/csv;charset=utf-8' })); a.download = `한강제일설비_장부_${YR}.csv`; a.click();
+}
+
+/* ---------- 설정: 목록·A/S 기본 기간·같이 쓸 사람 (화면 다시 안 올려도 여기서 바꿈) ---------- */
+V.set = async () => {
+  const mem = await q(sb.from('seolbi_members').select('email,role,created_at').order('created_at'));
+  const lst = (k, t) => `<div class="card"><h2>${t}</h2>${S[k].map((x,i) => `<div class="list-x"><span>${esc(x)}</span>
+      <button class="btn s sm" onclick="mvItem('${k}',${i},-1)" ${i?'':'disabled'}>↑</button><button class="btn s sm" onclick="rmItem('${k}',${i})">빼기</button></div>`).join('')}
+    <div style="display:flex;gap:6px;margin-top:8px"><input id="add_${k}" placeholder="새 항목"><button class="btn sm" onclick="addItem('${k}')">추가</button></div></div>`;
+  M.innerHTML = `${lst('work_types','작업 종류')}${lst('sources','일감 들어온 곳')}
+  <div class="card"><h2>A/S 기본 기간</h2><p class="muted">'완료'로 저장할 때 A/S 날짜를 비워 두면 이 기간으로 자동으로 넣어요.</p>
+    <div style="display:flex;gap:6px"><select id="asm">${[0,3,6,12,24].map(m => `<option value="${m}" ${+S.as_months===m?'selected':''}>${m?m+'개월':'자동으로 안 넣음'}</option>`).join('')}</select><button class="btn sm" onclick="setAsM()">저장</button></div></div>
+  <div class="card"><h2>같이 쓸 사람</h2><p class="muted">대표님은 항상 볼 수 있어요. 다른 사람(예: 사모님)은 이 화면에서 먼저 가입한 뒤, 여기서 그 이메일을 추가하면 돼요.</p>
+    ${mem.map(m => `<div class="list-x"><span>${esc(m.email)}${m.role==='owner'?' <span class="tag y">대표</span>':''}</span>${isOwner&&m.role!=='owner'?`<button class="btn s sm" onclick="setMem('${esc(m.email)}',false)">빼기</button>`:''}</div>`).join('') || '<p class="muted">없음</p>'}
+    ${isOwner ? `<div style="display:flex;gap:6px;margin-top:8px"><input id="mem" type="email" placeholder="이메일"><button class="btn sm" onclick="setMem($('#mem').value,true)">추가</button></div>` : ''}</div>
+  <div class="card"><h2>휴대폰 홈 화면에 앱처럼 두기</h2><p class="muted">크롬 메뉴(⋮) → '홈 화면에 추가'를 누르면 앱처럼 바로 열려요.</p></div>`;
+};
+async function saveS(){ await q(sb.from('seolbi_settings').update({ data: S, updated_at: new Date().toISOString() }).eq('id', 1)); V.set(); }
+function addItem(k){ const v = $('#add_' + k).value.trim(); if (!v || S[k].includes(v)) return; S[k].push(v); saveS(); }
+function rmItem(k, i){ if (confirm(`'${S[k][i]}'을(를) 목록에서 뺄까요? 이미 적은 현장 기록은 그대로예요.`)){ S[k].splice(i,1); saveS(); } }
+function mvItem(k, i, d){ const a = S[k]; [a[i+d], a[i]] = [a[i], a[i+d]]; saveS(); }
+function setAsM(){ S.as_months = +$('#asm').value; saveS(); }
+async function setMem(email, add){
+  email = (email || '').trim(); if (!email) return;
+  if (!add && !confirm(email + ' 님을 뺄까요?')) return;
+  const r = await q(sb.rpc('seolbi_set_member', { p_email: email, p_add: add }));
+  if (r !== 'ok') alert(r); V.set();
+}
+
+$('#modal').onclick = e => { if (e.target.id === 'modal') closeM(); };
+init();
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+</script>
+</body>
+</html>
