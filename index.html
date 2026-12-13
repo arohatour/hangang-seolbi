@@ -168,7 +168,7 @@ try{if(sessionStorage.getItem('hg_ok')==='1')document.getElementById('gate').rem
   var H=h.getBoundingClientRect(),A=a.getBoundingClientRect(),B=b.getBoundingClientRect();
   var fs=parseFloat(getComputedStyle(h).fontSize);
   var gx0=A.left-H.left, gx1=B.left-H.left+fs*1.25, gy0=A.bottom-H.top, gy1=B.bottom-H.top;
-  var sz=Math.min(fs*.92,gx1-gx0-fs*.2), x=gx0+(gx1-gx0-sz)/2, y=gy0+(gy1-gy0-sz)/2-fs*.12;
+  var sz=Math.min(fs*.92,gx1-gx0-fs*.2), x=gx0+(gx1-gx0-sz)/2, y=B.top-H.top+(B.height-sz)/2-fs*.25;
   if(sz<fs*.35){sv.style.display='none';return}
   sv.style.display='';sv.setAttribute('viewBox','0 0 40 40');
   sv.style.left=x+'px';sv.style.top=y+'px';sv.style.width=sz+'px';sv.style.height=sz+'px';
