@@ -162,7 +162,7 @@ try{if(sessionStorage.getItem('hg_ok')==='1')document.getElementById('gate').rem
  function draw(){
   var h=document.querySelector('.hero h1'),sv=h.querySelector('.lp'),a=document.getElementById('l1'),b=document.getElementById('l2');
   var H=h.getBoundingClientRect(),A=a.getBoundingClientRect(),B=b.getBoundingClientRect();
-  var fs=parseFloat(getComputedStyle(h).fontSize),w=fs*.2;
+  var fs=parseFloat(getComputedStyle(h).fontSize),w=fs*.14;
   var x=A.left-H.left+fs*.38, y0=A.bottom-H.top+fs*.02, y1=B.top-H.top+B.height*.5, x1=B.left-H.left+fs*1.4-fs*.3, r=Math.min(w*1.2,(x1-x)*.5);
   if(x1-x<w*2){sv.style.display='none';return}
   sv.style.display='';sv.setAttribute('width',H.width);sv.setAttribute('height',H.height);
