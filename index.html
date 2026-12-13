@@ -3,70 +3,88 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>한강제일설비 | 배관·누수·막힘 수도권 출장</title>
-<meta name="description" content="한강제일설비 - 급배수 배관, 수전·세면대, 누수, 막힘, 보일러 배관. 김포·서울·인천 수도권 출장. 0507-1319-5462">
+<title>한강제일설비 | 김포·수도권 누수, 막힘, 수전 교체, 배관</title>
+<meta name="description" content="한강제일설비 - 누수, 막힘, 수전·세면대 교체, 급배수 배관, 보일러 배관. 김포·서울·인천 수도권 출장. 0507-1319-5462">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <style>
-:root{--teal:#1A1A1A;--teal2:#111111;--yellow:#FFC400;--gold:#8A6A00;--cream:#F3F1EA;--text:#1A2B30;--muted:#4A5568;--line:#E2DED2}
+:root{--tile:#F5F7F6;--grout:#DCE2DF;--ink:#262626;--soft:#5E6662;--yellow:#FFC400;--yellow-d:#D9A300;--water:#2F7DD1}
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:'Noto Sans KR',sans-serif;color:var(--text);background:#fff;line-height:1.6;padding-bottom:64px}
+html{scroll-behavior:smooth}
+body{font-family:'Pretendard',system-ui,sans-serif;color:var(--ink);background:#fff;line-height:1.65;font-size:17px;padding-bottom:64px;-webkit-font-smoothing:antialiased}
 a{color:inherit;text-decoration:none}
-.dh{font-family:'Black Han Sans',sans-serif;font-weight:400}
-.wm{display:inline-flex;align-items:center;font-family:'Black Han Sans',sans-serif;line-height:1}
-.wm b{font-weight:400;background:var(--yellow);color:#1A1A1A;padding:.12em .18em .06em;margin:0 .09em;border-radius:.09em}
-.plate{border:6px solid #1A1A1A;background:#1A1A1A;display:flex;flex-direction:column;flex-shrink:0;margin:0 auto}
-.plate .wm{font-size:clamp(40px,7vw,62px);padding:18px 26px 12px;color:#fff}
-.plate div{background:var(--yellow);color:#1A1A1A;font-size:18px;font-weight:700;text-align:center;padding:8px;letter-spacing:6px}
-.wrap{max-width:1080px;margin:0 auto;padding:0 16px}
-header{position:sticky;top:0;background:#fff;border-bottom:1px solid var(--line);z-index:10}
-header .wrap{display:flex;justify-content:space-between;align-items:center;height:64px}
-.logo{font-size:26px;color:#1A1A1A}
-.hcall{background:var(--yellow);color:#1A1A1A;padding:9px 14px;border-radius:8px;font-weight:700;font-size:14px}
-.hero{background:#FFF6D1;color:#1A1A1A;padding:56px 0;border-bottom:6px solid var(--yellow)}
-.hero .wrap{display:flex;align-items:center;gap:48px;flex-wrap:wrap}
-.hero .txt{flex:1;min-width:280px}
-.tag{display:inline-block;background:#1A1A1A;color:var(--yellow);font-weight:900;font-size:14px;padding:5px 12px;border-radius:6px;margin-bottom:18px}
-.hero h1{font-size:clamp(40px,8vw,68px);line-height:1.1;margin-bottom:16px}
-.hero h1 em{font-style:normal;background:linear-gradient(transparent 58%,var(--yellow) 58%)}
-.hero p{font-size:18px;color:#333;margin-bottom:28px}
-.btns{display:flex;gap:10px;flex-wrap:wrap}
-.btn{display:inline-flex;align-items:center;justify-content:center;padding:15px 24px;border-radius:10px;font-weight:900;font-size:17px;min-height:48px}
-.btn-y{background:var(--yellow);color:#1A1A1A;box-shadow:0 3px 0 #C99A00}
-.btn-o{border:2px solid #1A1A1A;color:#1A1A1A;background:#fff}
-.emb{flex-shrink:0;margin:0 auto}
-section{padding:64px 0}
-h2{font-size:clamp(30px,5vw,40px);text-align:center;color:var(--teal);margin-bottom:6px}
-.sub{text-align:center;color:var(--muted);margin-bottom:36px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
-.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:24px;border-top:5px solid var(--yellow)}
-.card h3{font-size:19px;color:var(--teal);margin-bottom:6px}
-.card p{color:var(--muted);font-size:15px}
-.cream{background:var(--cream)}
-.why{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
-.why div{background:#fff;border-radius:14px;padding:24px}
-.why b{display:block;font-size:20px;color:var(--teal);margin-bottom:4px}
-.why span{color:var(--muted);font-size:15px}
-.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
-.step{border:1px solid var(--line);border-radius:14px;padding:22px}
-.step i{font-style:normal;display:inline-block;background:var(--teal);color:var(--yellow);font-weight:900;font-size:13px;padding:2px 10px;border-radius:20px;margin-bottom:8px}
-.step h3{font-size:18px;margin-bottom:4px}.step p{font-size:14px;color:var(--muted)}
-.area{text-align:center;font-size:18px}
-.area .chips{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:14px}
-.area .chips span{background:var(--yellow);color:#1A1A1A;font-weight:700;padding:8px 18px;border-radius:30px}
-.area p{color:var(--muted);font-size:15px}
-.cta{background:var(--yellow);color:#1A1A1A;text-align:center}
-.cta h2{color:#1A1A1A}.cta .sub{color:#4A3B00}.cta .btn-y{background:#1A1A1A;color:#fff;box-shadow:none}
-.cta .tel{font-size:clamp(38px,9vw,60px);color:#1A1A1A;display:block;margin-bottom:22px}
-.cta .btns{justify-content:center}
-footer{background:var(--cream);color:#6B6658;padding:24px 0;font-size:13px;text-align:center}
-.bar{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:1fr 1fr;z-index:20}
-.bar a{padding:18px 0;text-align:center;font-weight:900;font-size:16px}
-.bar .c{background:var(--yellow);color:var(--teal)}.bar .m{background:#fff;color:#1A1A1A;border-top:1px solid var(--line)}
+:focus-visible{outline:3px solid var(--water);outline-offset:3px;border-radius:4px}
+.dh{font-family:'Black Han Sans',sans-serif;font-weight:400;letter-spacing:-.01em}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+.wm{display:inline-flex;align-items:center;font-family:'Black Han Sans',sans-serif;line-height:1;color:var(--ink)}
+.wm b{font-weight:400;background:var(--yellow);padding:.14em .2em .08em;margin:0 .08em;border-radius:.08em}
+header{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.95);backdrop-filter:blur(6px);border-bottom:1px solid var(--grout)}
+header .wrap{display:flex;justify-content:space-between;align-items:center;height:60px}
+header .wm{font-size:24px}
+.hcall{font-weight:800;font-size:15px;display:flex;align-items:center;gap:6px}
+.hcall svg{width:18px;height:18px}
+.hero{position:relative;overflow:hidden;background-color:var(--tile);background-image:linear-gradient(var(--grout) 2px,transparent 2px),linear-gradient(90deg,var(--grout) 2px,transparent 2px);background-size:72px 72px;background-position:-2px -2px;padding:56px 0 64px}
+.hero .wrap{position:relative;z-index:1}
+.hero h1{font-size:clamp(42px,10.5vw,80px);line-height:1.1;margin-bottom:20px}
+.hero p{font-size:19px;color:var(--soft);margin-bottom:30px;background:var(--tile);display:inline-block}
+.btns{display:flex;gap:12px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:56px;padding:0 26px;border-radius:12px;font-weight:800;font-size:18px;transition:transform .12s}
+.btn:active{transform:translateY(2px)}
+.btn svg{width:20px;height:20px;flex-shrink:0}
+.btn-call{background:var(--yellow);color:var(--ink);box-shadow:0 4px 0 var(--yellow-d)}
+.btn-photo{background:#fff;color:var(--ink);border:2px solid var(--ink)}
+.hero .num{display:inline-block;margin-top:22px;font-size:15px;color:var(--soft);background:var(--tile)}
+.hero .num strong{color:var(--ink);font-size:17px}
+.elbow{position:absolute;right:-30px;top:30px;width:min(42vw,400px);z-index:0;pointer-events:none}
+@media(max-width:700px){.elbow{display:none}}
+.sym{padding:72px 0}
+.sym h2,.flow h2,.area h2{font-size:clamp(30px,6vw,44px);margin-bottom:8px}
+.lead{color:var(--soft);margin-bottom:28px}
+.list{border-top:2px solid var(--ink)}
+.row{display:grid;grid-template-columns:minmax(130px,220px) 1fr auto;gap:6px 24px;align-items:center;padding:22px 4px;border-bottom:1px solid var(--grout)}
+.row h3{font-family:'Black Han Sans',sans-serif;font-weight:400;font-size:26px;line-height:1.2}
+.row p{color:var(--soft);font-size:16px}
+.row a{font-weight:700;font-size:15px;white-space:nowrap;border-bottom:2px solid var(--yellow);padding-bottom:1px}
+.row a:hover{background:var(--yellow)}
+@media(max-width:640px){.row{grid-template-columns:1fr auto}.row p{grid-column:1/-1;grid-row:2}}
+.promise{background:var(--ink);color:#fff}
+.promise .wrap{display:grid;grid-template-columns:repeat(3,1fr)}
+.promise .wrap>div{padding:34px 24px 34px 0}
+.promise .wrap>div+div{padding-left:24px;border-left:1px solid #444}
+.promise b{display:block;font-size:20px;margin-bottom:4px;color:var(--yellow)}
+.promise span{color:#D4D8D6;font-size:15px}
+@media(max-width:760px){.promise .wrap{grid-template-columns:1fr}.promise div,.promise .wrap>div+div{padding:22px 0;border-left:0;border-top:1px solid #444}.promise .wrap>div:first-child{border-top:0}}
+.flow{padding:80px 0;background:#fff}
+.pipe{position:relative;margin-top:36px;padding-left:76px;max-width:640px}
+.pipe::before{content:"";position:absolute;left:24px;top:10px;bottom:30px;width:20px;border-radius:10px;background:linear-gradient(90deg,var(--yellow-d),var(--yellow) 40%,#FFD84D 55%,var(--yellow) 70%,var(--yellow-d))}
+.st{position:relative;padding-bottom:40px}
+.st i{position:absolute;left:-62px;top:2px;width:36px;height:40px;border-radius:6px;background:var(--ink);display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:800;color:var(--yellow);font-size:16px}
+.st h3{font-size:22px;font-weight:800;line-height:1.3;margin-bottom:2px;padding-top:6px}
+.st p{color:var(--soft)}
+.drop{position:absolute;left:26px;bottom:0;width:16px;height:22px}
+.area{padding:72px 0;background:var(--tile);border-top:1px solid var(--grout)}
+.places{display:flex;flex-wrap:wrap;gap:4px 22px;margin:8px 0 14px}
+.places span{font-family:'Black Han Sans',sans-serif;font-size:clamp(34px,7vw,52px);line-height:1.15}
+.places span.etc{color:#9AA39F}
+.area p{color:var(--soft)}
+.cta{background:var(--yellow);padding:72px 0}
+.cta h2{font-size:clamp(30px,6vw,46px);line-height:1.2;margin-bottom:6px}
+.cta p{color:#4D3E00;margin-bottom:22px}
+.cta .tel{display:inline-block;font-family:'Black Han Sans',sans-serif;font-size:clamp(40px,10vw,72px);line-height:1;margin-bottom:26px;border-bottom:6px solid var(--ink);padding-bottom:6px}
+.cta .btn-call{background:var(--ink);color:#fff;box-shadow:none}
+.cta .btn-photo{background:transparent}
+footer{padding:26px 0;font-size:13px;color:var(--soft)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:4px 16px}
+.bar{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:1.3fr 1fr;z-index:20;box-shadow:0 -2px 10px rgba(0,0,0,.08)}
+.bar a{display:flex;align-items:center;justify-content:center;gap:6px;height:64px;font-weight:800;font-size:17px}
+.bar svg{width:19px;height:19px}
+.bar .c{background:var(--yellow)}.bar .m{background:#fff;border-top:1px solid var(--grout)}
 @media(min-width:900px){body{padding-bottom:0}.bar{display:none}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn{transition:none}}
 </style>
 <meta name="robots" content="noindex, nofollow">
-<style>#gate{position:fixed;inset:0;z-index:99999;background:#FFF6D1;display:flex;align-items:center;justify-content:center;font-family:sans-serif}#gate form{background:#fff;border-radius:12px;padding:24px;width:280px;text-align:center}#gate input{width:100%;padding:10px;margin:12px 0;border:1px solid #ccc;border-radius:8px;font-size:16px}#gate button{width:100%;padding:10px;border:0;border-radius:8px;background:#f5c400;font-weight:700;font-size:15px}</style>
+<style>#gate{position:fixed;inset:0;z-index:99999;background:#F5F7F6;display:flex;align-items:center;justify-content:center;font-family:sans-serif}#gate form{background:#fff;border:1px solid #DCE2DF;border-radius:12px;padding:24px;width:280px;text-align:center}#gate input{width:100%;padding:10px;margin:12px 0;border:1px solid #ccc;border-radius:8px;font-size:16px}#gate button{width:100%;padding:10px;border:0;border-radius:8px;background:#FFC400;font-weight:700;font-size:15px}</style>
 </head>
 <body>
 <!-- 오픈 전 비밀번호 화면 (오픈할 때 이 블록과 noindex 줄을 지우면 됨) -->
@@ -77,82 +95,83 @@ async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncod
 async function gok(e){e.preventDefault();if(await sha(document.getElementById('gpw').value)===GH){try{sessionStorage.setItem('hg_ok','1')}catch(_){}document.getElementById('gate').remove()}else document.getElementById('gerr').style.display='block';return false}
 try{if(sessionStorage.getItem('hg_ok')==='1')document.getElementById('gate').remove()}catch(_){}
 </script>
-
-
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-tel" viewBox="0 0 24 24"><path fill="currentColor" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></symbol>
+<symbol id="i-cam" viewBox="0 0 24 24"><path fill="currentColor" d="M9 3 7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3zm3 5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9zm0 2a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></symbol>
+</svg>
 <header><div class="wrap">
-  <a href="#" class="logo wm" aria-label="한강제일설비">한강<b>제일</b>설비</a>
-  <a href="tel:050713195462" class="hcall">📞 0507-1319-5462</a>
+<a href="#" class="wm" aria-label="한강제일설비 처음으로">한강<b>제일</b>설비</a>
+<a href="tel:050713195462" class="hcall"><svg><use href="#i-tel"/></svg>0507-1319-5462</a>
 </div></header>
-
-<section class="hero"><div class="wrap">
-  <div class="txt">
-    <span class="tag">배관 · 설비 전문 | 수도권 출장</span>
-    <h1 class="dh">맡은 현장,<br><em>끝까지 책임집니다</em></h1>
-    <p>누수·막힘·수전·배관 문제, 현장 확인하고<br>원인부터 정확하게 잡아드립니다.</p>
-    <div class="btns">
-      <a href="tel:050713195462" class="btn btn-y">📞 전화 상담</a>
-      <a href="sms:01033145462" class="btn btn-o">📷 사진 보내고 견적받기</a>
-    </div>
-  </div>
-  <div class="plate"><span class="wm">한강<b>제일</b>설비</span><div>배관 · 설비 전문</div></div>
-</div></section>
-
-<section><div class="wrap">
-  <h2 class="dh">이런 작업 합니다</h2>
-  <p class="sub">집·상가 설비 문제, 한 번에 해결</p>
-  <div class="grid">
-    <div class="card"><h3>누수</h3><p>천장·벽·바닥 누수 원인 확인 후 수리. 아랫집 누수 문제도 해결합니다.</p></div>
-    <div class="card"><h3>막힘</h3><p>변기·싱크대·세면대·하수구 막힘을 장비로 뚫어드립니다.</p></div>
-    <div class="card"><h3>수전·세면대</h3><p>수전·세면대·양변기 교체 및 설치.</p></div>
-    <div class="card"><h3>급배수 배관</h3><p>노후·동파 배관 교체, 급수·배수 배관 신설.</p></div>
-    <div class="card"><h3>보일러 배관</h3><p>난방 배관 누수, 분배기 교체, 배관 점검.</p></div>
-  </div>
-</div></section>
-
-<section class="cream"><div class="wrap">
-  <h2 class="dh">한강제일설비가 다른 점</h2>
-  <p class="sub">처음부터 끝까지 직접 책임집니다</p>
-  <div class="why">
-    <div><b>실장이 직접 시공</b><span>상담한 사람이 현장에 와서 끝까지 마무리합니다.</span></div>
-    <div><b>작업 전 비용 안내</b><span>원인 확인 후 비용을 먼저 말씀드리고 시작합니다.</span></div>
-    <div><b>사진으로 결과 보고</b><span>작업 전·후 사진으로 무엇을 했는지 보여드립니다.</span></div>
-  </div>
-</div></section>
-
-<section><div class="wrap">
-  <h2 class="dh">진행 순서</h2>
-  <p class="sub">전화 한 통이면 됩니다</p>
-  <div class="steps">
-    <div class="step"><i>01</i><h3>상담</h3><p>전화나 문자로 증상·사진을 보내주세요.</p></div>
-    <div class="step"><i>02</i><h3>방문 확인</h3><p>현장에서 원인을 확인합니다.</p></div>
-    <div class="step"><i>03</i><h3>견적 안내</h3><p>비용을 먼저 안내드립니다.</p></div>
-    <div class="step"><i>04</i><h3>시공·마무리</h3><p>작업 후 사진으로 결과 보고.</p></div>
-  </div>
-</div></section>
-
-<section class="cream area"><div class="wrap">
-  <h2 class="dh">출장 지역</h2>
-  <p class="sub">수도권 어디든 갑니다</p>
-  <div class="chips"><span>김포</span><span>서울</span><span>인천</span></div>
-  <p>그 외 수도권 지역도 전화로 문의해 주세요.</p>
-</div></section>
-
-<section class="cta"><div class="wrap">
-  <h2 class="dh">물 새고 막혔을 땐, 바로 전화주세요</h2>
-  <p class="sub">기다릴수록 피해가 커집니다</p>
-  <a href="tel:050713195462" class="tel dh">0507-1319-5462</a>
-  <div class="btns">
-    <a href="tel:050713195462" class="btn btn-y">📞 전화 상담</a>
-    <a href="sms:01033145462" class="btn btn-o">📷 사진 보내기</a>
-  </div>
-</div></section>
-
-<footer>한강제일설비 | 실장 유호진 | 0507-1319-5462 | 사업자등록번호 501-05-81665<br>© 2026 한강제일설비</footer>
-
-<div class="bar">
-  <a href="tel:050713195462" class="c">📞 전화하기</a>
-  <a href="sms:01033145462" class="m">📷 사진 견적</a>
+<main>
+<section class="hero">
+<svg class="elbow" viewBox="0 0 400 420" aria-hidden="true">
+<defs><linearGradient id="gv" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#D9A300"/><stop offset=".4" stop-color="#FFC400"/><stop offset=".55" stop-color="#FFD84D"/><stop offset=".7" stop-color="#FFC400"/><stop offset="1" stop-color="#D9A300"/></linearGradient>
+<linearGradient id="gh" x1="0" x2="1"><stop offset="0" stop-color="#D9A300"/><stop offset=".4" stop-color="#FFC400"/><stop offset=".55" stop-color="#FFD84D"/><stop offset=".7" stop-color="#FFC400"/><stop offset="1" stop-color="#D9A300"/></linearGradient></defs>
+<rect x="150" y="60" width="260" height="70" fill="url(#gv)"/>
+<path d="M150 60a90 90 0 0 0-90 90h70a20 20 0 0 1 20-20z" fill="#F2B700"/>
+<rect x="60" y="150" width="70" height="160" fill="url(#gh)"/>
+<rect x="48" y="300" width="94" height="28" rx="4" fill="#262626"/>
+<rect x="140" y="48" width="26" height="94" rx="4" fill="#262626"/>
+<path d="M95 350c-10 16-16 26-16 34a16 16 0 0 0 32 0c0-8-6-18-16-34z" fill="#2F7DD1"/>
+</svg>
+<div class="wrap">
+<h1 class="dh">물 새고 막혔을 때,<br>사진부터 보내주세요</h1>
+<p>누수, 막힘, 수전 교체, 배관 공사.<br>사진 보고 원인 짚어드리고, 가서 고칩니다.</p>
+<div class="btns">
+<a href="tel:050713195462" class="btn btn-call"><svg><use href="#i-tel"/></svg>전화 상담</a>
+<a href="sms:01033145462" class="btn btn-photo"><svg><use href="#i-cam"/></svg>사진 보내고 견적받기</a>
+</div><br>
+<span class="num">김포 기반, 수도권 출장 <strong>0507-1319-5462</strong></span>
 </div>
-
+</section>
+<section class="sym"><div class="wrap">
+<h2 class="dh">어떤 문제인가요?</h2>
+<p class="lead">증상에 맞는 걸 찾아서 바로 문의하세요.</p>
+<div class="list">
+<div class="row"><h3>물이 새요</h3><p>천장·벽·바닥 누수 원인 확인 후 수리. 아랫집으로 새는 물도 봐드립니다.</p><a href="tel:050713195462">문의하기</a></div>
+<div class="row"><h3>막혔어요</h3><p>변기, 싱크대, 세면대, 하수구. 장비로 뚫어드립니다.</p><a href="tel:050713195462">문의하기</a></div>
+<div class="row"><h3>수전 바꿀래요</h3><p>수전, 세면대, 양변기 교체와 새로 설치.</p><a href="tel:050713195462">문의하기</a></div>
+<div class="row"><h3>배관이 낡았어요</h3><p>노후·동파 배관 교체, 급수·배수 배관 새로 깔기.</p><a href="tel:050713195462">문의하기</a></div>
+<div class="row"><h3>보일러 배관</h3><p>난방 배관 누수, 분배기 교체, 배관 점검.</p><a href="tel:050713195462">문의하기</a></div>
+</div>
+</div></section>
+<section class="promise" aria-label="한강제일설비 약속"><div class="wrap">
+<div><b>상담한 사람이 갑니다</b><span>전화 받은 실장이 직접 와서 끝까지 마무리합니다.</span></div>
+<div><b>비용 먼저 말씀드립니다</b><span>원인 확인하고 금액 안내한 뒤에 시작합니다.</span></div>
+<div><b>사진으로 보고드립니다</b><span>작업 전과 후를 찍어서 무엇을 했는지 보여드립니다.</span></div>
+</div></section>
+<section class="flow"><div class="wrap">
+<h2 class="dh">이렇게 진행돼요</h2>
+<div class="pipe">
+<div class="st"><i>1</i><h3>사진이나 전화로 상담</h3><p>증상과 사진을 보내주시면 먼저 원인을 짐작해 드립니다.</p></div>
+<div class="st"><i>2</i><h3>방문해서 확인</h3><p>현장에서 정확한 원인을 찾습니다.</p></div>
+<div class="st"><i>3</i><h3>비용 안내</h3><p>금액을 듣고 결정하시면 됩니다.</p></div>
+<div class="st"><i>4</i><h3>시공하고 사진 보고</h3><p>작업 끝나면 전후 사진을 보내드립니다.</p></div>
+<svg class="drop" viewBox="0 0 16 22" aria-hidden="true"><path d="M8 0C3 8 0 12 0 15a8 8 0 0 0 16 0c0-3-3-7-8-15z" fill="#2F7DD1"/></svg>
+</div>
+</div></section>
+<section class="area"><div class="wrap">
+<h2 class="dh">출장 지역</h2>
+<div class="places"><span>김포</span><span>서울</span><span>인천</span><span class="etc">그 외 수도권</span></div>
+<p>김포에서 출발합니다. 다른 지역도 전화로 물어봐 주세요.</p>
+</div></section>
+<section class="cta"><div class="wrap">
+<h2 class="dh">기다릴수록 물은 더 번집니다</h2>
+<p>지금 전화 주시면 바로 상담해 드립니다.</p>
+<a href="tel:050713195462" class="tel">0507-1319-5462</a>
+<div class="btns">
+<a href="tel:050713195462" class="btn btn-call"><svg><use href="#i-tel"/></svg>전화 걸기</a>
+<a href="sms:01033145462" class="btn btn-photo"><svg><use href="#i-cam"/></svg>사진 보내기</a>
+</div>
+</div></section>
+</main>
+<footer><div class="wrap">
+<span>한강제일설비</span><span>실장 유호진</span><span>0507-1319-5462</span><span>사업자등록번호 501-05-81665</span><span>© 2026 한강제일설비</span>
+</div></footer>
+<nav class="bar" aria-label="빠른 연락">
+<a href="tel:050713195462" class="c"><svg><use href="#i-tel"/></svg>전화하기</a>
+<a href="sms:01033145462" class="m"><svg><use href="#i-cam"/></svg>사진 견적</a>
+</nav>
 </body>
 </html>
