@@ -1,0 +1,14 @@
+name: 장부 DB 한번 깨우기
+on:
+  push:
+    branches: [quote-form]
+jobs:
+  wake:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          for i in 1 2 3 4 5 6; do
+            curl -sS -m 30 -o /dev/null -w "%{http_code}\n" 'https://ahlboiggplrrgrfzvfvx.supabase.co/rest/v1/seolbi_settings?select=id' \
+              -H 'apikey: sb_publishable_JNwvSu1i3DAB8znpTEfQgw_2QEIRkPR' || true
+            sleep 20
+          done
