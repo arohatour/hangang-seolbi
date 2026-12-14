@@ -172,7 +172,7 @@ V.home = () => {
   const sales = mon.reduce((a,j) => a + (j.amount||0), 0), mg = mon.reduce((a,j) => a + margin(j), 0);
   const un = JOBS.filter(j => unpaid(j) > 0), unSum = un.reduce((a,j) => a + unpaid(j), 0);
   const bk = JOBS.filter(j => j.status === 'booked').sort((a,b) => a.job_date < b.job_date ? -1 : 1);
-  const qt = JOBS.filter(j => j.status === 'quote');
+  const qt = JOBS.filter(j => j.status === 'quote' && !j.is_new), nw = JOBS.filter(j => j.is_new);
   const as = JOBS.filter(j => live(j) && j.as_until && j.as_until >= t).sort((a,b) => a.as_until < b.as_until ? -1 : 1);
   M.innerHTML = `
   <div class="grid">
@@ -181,6 +181,7 @@ V.home = () => {
     <div class="st"><div class="l">${+ym.slice(5)}월 완료 현장</div><div class="v">${mon.length}건</div></div>
     <div class="st"><div class="l">못 받은 돈</div><div class="v" style="color:${unSum?'var(--r)':'inherit'}">${man(unSum)}</div></div>
   </div>
+  ${nw.length ? `<div class="card" style="border:2px solid var(--y)"><h2>새 견적 요청 <span class="muted">홈페이지 · ${nw.length}건</span></h2>${nw.map(j => rowH(j, `<a href="tel:${esc(j.phone||'')}" onclick="event.stopPropagation()">전화</a>`)).join('')}</div>` : ''}
   ${un.length ? `<div class="card"><h2>못 받은 돈 <span class="muted">${un.length}건</span></h2>${un.map(j => rowH(j, `<span style="color:var(--r)">${won(unpaid(j))}</span>`)).join('')}</div>` : ''}
   <div class="card"><h2>예약된 현장 <span class="muted">${bk.length}건</span></h2>${bk.map(j => rowH(j, j.job_date.slice(5).replace('-','/'))).join('') || '<p class="muted">없음</p>'}</div>
   ${qt.length ? `<div class="card"><h2>견적만 낸 현장 <span class="muted">답 기다리는 중</span></h2>${qt.map(j => rowH(j, won(j.amount))).join('')}</div>` : ''}
@@ -217,6 +218,7 @@ function closeM(){ $('#modal').style.display = 'none'; }
 const opts = (arr, v) => { const a = [...arr]; if (v && !a.includes(v)) a.push(v); return '<option value=""></option>' + a.map(x => `<option ${x===v?'selected':''}>${esc(x)}</option>`).join(''); };
 function jobM(id){
   const j = id ? JOBS.find(x => x.id === id) : { job_date: today(), status: 'done', pay_method: '계좌이체', receipt: '미발행', amount:0, material_cost:0, labor_cost:0, other_cost:0, paid_amount:0, photos:[], items:[], vat_separate:true };
+  if (j.is_new){ j.is_new = false; sb.from('seolbi_jobs').update({ is_new: false }).eq('id', id).then(() => {}); }
   PH = [...(j.photos || [])]; IT = (j.items || []).map(x => ({...x})); if (!IT.length) IT.push({ name:'', qty:1, price:0 });
   const n = (k, l, ph='') => `<div><label>${l}</label><input name="${k}" inputmode="numeric" ${k==='amount'?'onfocus="this.dataset.auto=0"':''} value="${j[k] ? (+j[k]).toLocaleString('ko-KR') : ''}" placeholder="${ph||'0'}" oninput="numFmt(this);calc()"></div>`;
   modal(`<h2>${id ? '현장 수정' : '새 현장'}</h2>

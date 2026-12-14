@@ -76,6 +76,23 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:4px 14px}
 .bar svg{width:18px;height:18px}
 .bar .c{background:var(--y)}.bar .m{background:#fff;border-top:1px solid #EEE}
 @media(min-width:900px){body{padding-bottom:0}.bar{display:none}}
+.req{background:var(--bg2);border-radius:28px;padding:36px 24px}
+.req form{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:720px}
+.req label{display:block;font-size:14px;font-weight:700;margin-bottom:4px}
+.req label i{font-style:normal;color:#D64545}
+.req input,.req select,.req textarea{width:100%;font:inherit;font-size:16px;padding:12px 14px;border:1px solid #DDD;border-radius:12px;background:#fff}
+.req textarea{min-height:110px;resize:vertical}
+.req .w{grid-column:1/-1}
+.req .phs{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.req .phs img{width:72px;height:72px;object-fit:cover;border-radius:10px}
+.req .agree{display:flex;gap:8px;align-items:flex-start;font-size:14px;color:var(--soft);font-weight:500}
+.req .agree input{width:20px;height:20px;flex:none;margin-top:2px}
+.req button{grid-column:1/-1;height:56px;border:0;border-radius:28px;background:var(--ink);color:#fff;font:inherit;font-weight:800;font-size:17px;cursor:pointer}
+.req button:disabled{opacity:.5}
+.req .msg{grid-column:1/-1;font-weight:700}
+.req .done{text-align:center;padding:30px 0}
+.req .done b{display:block;font-size:22px;margin-bottom:6px}
+@media(max-width:600px){.req form{grid-template-columns:1fr}}
 </style>
 <meta name="robots" content="noindex, nofollow">
 <style>#gate{position:fixed;inset:0;z-index:99999;background:#F5F7F6;display:flex;align-items:center;justify-content:center;font-family:sans-serif}#gate form{background:#fff;border:1px solid #DCE2DF;border-radius:12px;padding:24px;width:280px;text-align:center}#gate input{width:100%;padding:10px;margin:12px 0;border:1px solid #ccc;border-radius:8px;font-size:16px}#gate button{width:100%;padding:10px;border:0;border-radius:8px;background:#FFC400;font-weight:700;font-size:15px}</style>
@@ -103,7 +120,7 @@ try{if(sessionStorage.getItem('hg_ok')==='1')document.getElementById('gate').rem
 <p>현장 사진 보내주시면 견적부터 안내드려요.<br>김포에서 수도권 어디든 갑니다.</p>
 <div class="btns">
 <a href="tel:050713195462" class="btn b-y"><svg><use href="#i-tel"/></svg>전화 상담</a>
-<a href="sms:01033145462" class="btn b-g"><svg><use href="#i-cam"/></svg>사진 보내고 견적받기</a>
+<a href="#req" class="btn b-g"><svg><use href="#i-cam"/></svg>사진 올리고 견적받기</a>
 </div>
 <div class="dots"><span>배관 설치</span><span>배관 교체</span><span>수전 교체</span><span>보일러 배관</span></div>
 </div></section>
@@ -138,6 +155,25 @@ try{if(sessionStorage.getItem('hg_ok')==='1')document.getElementById('gate').rem
 </div>
 </div></section>
 
+<section class="blk" id="req"><div class="wrap">
+<div class="lab"><i><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M9 3 7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3zm3 5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9z" fill="currentColor"/></svg></i>견적 요청</div>
+<h2>사진 올리고<br>견적 받아보세요</h2>
+<div class="req" id="reqbox">
+<form id="rf" novalidate>
+<div><label for="r_name">성함</label><input id="r_name" maxlength="40" autocomplete="name" placeholder="홍길동"></div>
+<div><label for="r_phone">연락처 <i>*</i></label><input id="r_phone" type="tel" inputmode="numeric" maxlength="14" autocomplete="tel" placeholder="010-0000-0000" required></div>
+<div><label for="r_type">작업 종류</label><select id="r_type"><option value="">골라 주세요</option><option>배관 설치</option><option>배관 교체</option><option>수전·세면대 교체</option><option>변기 교체</option><option>보일러 배관</option><option>누수 탐지·수리</option><option>막힘 뚫음</option><option>기타</option></select></div>
+<div><label for="r_wish">희망 일정</label><input id="r_wish" maxlength="40" placeholder="예: 다음 주 평일 오전"></div>
+<div class="w"><label for="r_addr">주소 (동까지만 적어도 돼요)</label><input id="r_addr" maxlength="200" placeholder="예: 김포시 장기동"></div>
+<div class="w"><label for="r_detail">어떤 작업인지 적어 주세요</label><textarea id="r_detail" maxlength="1000" placeholder="예: 주방 싱크대 위치를 옮기려고 해요. 배수관도 같이 옮겨야 해요."></textarea></div>
+<div class="w"><label for="r_ph">현장 사진 (최대 5장)</label><input id="r_ph" type="file" accept="image/*" multiple><div class="phs" id="r_phs"></div></div>
+<label class="agree w"><input type="checkbox" id="r_ok"><span>견적 상담을 위해 성함·연락처·주소를 받는 데 동의해요. 상담이 끝나면 1년 뒤 지워요.</span></label>
+<div class="msg" id="r_msg" role="status"></div>
+<button id="r_btn">견적 요청 보내기</button>
+</form>
+</div>
+</div></section>
+
 <section class="blk"><div class="wrap">
 <div class="lab"><i><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5z" fill="currentColor"/></svg></i>출장 지역</div>
 <h2>김포에서 출발해<br>수도권 어디든 갑니다</h2>
@@ -162,7 +198,7 @@ try{if(sessionStorage.getItem('hg_ok')==='1')document.getElementById('gate').rem
 </div></footer>
 <nav class="bar" aria-label="빠른 연락">
 <a href="tel:050713195462" class="c"><svg><use href="#i-tel"/></svg>전화하기</a>
-<a href="sms:01033145462" class="m"><svg><use href="#i-cam"/></svg>사진 견적</a>
+<a href="#req" class="m"><svg><use href="#i-cam"/></svg>사진 견적</a>
 </nav>
 <script>
 (function(){
@@ -183,6 +219,30 @@ try{if(sessionStorage.getItem('hg_ok')==='1')document.getElementById('gate').rem
  }
  window.addEventListener('load',draw);window.addEventListener('resize',draw);
  if(document.fonts)document.fonts.ready.then(draw);
+})();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(function(){
+ var sb=supabase.createClient('https://ahlboiggplrrgrfzvfvx.supabase.co','sb_publishable_JNwvSu1i3DAB8znpTEfQgw_2QEIRkPR');
+ var $=function(i){return document.getElementById(i)},PH=[];
+ function shrink(f){return createImageBitmap(f).then(function(img){var s=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return new Promise(function(r){c.toBlob(r,'image/jpeg',.8)})})}
+ $('r_ph').addEventListener('change',function(){PH=[].slice.call(this.files,0,5);$('r_phs').innerHTML='';PH.forEach(function(f){var i=new Image();i.src=URL.createObjectURL(f);i.alt='';$('r_phs').appendChild(i)});if(this.files.length>5)msg('사진은 5장까지만 올라가요')});
+ function msg(t,c){$('r_msg').textContent=t;$('r_msg').style.color=c||'#D64545'}
+ $('rf').addEventListener('submit',async function(e){
+  e.preventDefault();var ph=$('r_phone').value.replace(/[^0-9]/g,'');
+  if(ph.length<9){msg('연락처를 적어 주세요');$('r_phone').focus();return}
+  if(!$('r_ok').checked){msg('개인정보 동의에 체크해 주세요');return}
+  var b=$('r_btn');b.disabled=true;b.textContent='보내는 중…';msg('');
+  try{
+   var paths=[];
+   for(var i=0;i<PH.length;i++){var blob=await shrink(PH[i]).catch(function(){return null});if(!blob)continue;var p='req/'+crypto.randomUUID()+'.jpg';var r=await sb.storage.from('seolbi').upload(p,blob,{contentType:'image/jpeg'});if(!r.error)paths.push(p)}
+   var res=await sb.rpc('seolbi_request',{p_name:$('r_name').value,p_phone:ph,p_address:$('r_addr').value,p_work_type:$('r_type').value,p_detail:$('r_detail').value,p_wish:$('r_wish').value,p_photos:paths});
+   if(res.error)throw res.error;
+   if(res.data!=='ok'){msg(res.data);b.disabled=false;b.textContent='견적 요청 보내기';return}
+   $('reqbox').innerHTML='<div class="done"><b>견적 요청이 접수됐어요</b>확인하고 실장이 바로 연락드릴게요.<br>급하시면 <a href="tel:050713195462" style="font-weight:800">0507-1319-5462</a>로 전화 주세요.</div>';
+  }catch(err){msg('전송이 안 됐어요. 전화(0507-1319-5462)로 연락 주세요');b.disabled=false;b.textContent='견적 요청 보내기'}
+ });
 })();
 </script>
 </body>
