@@ -83,6 +83,8 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:4px 14px}
 .req input,.req select,.req textarea{width:100%;font:inherit;font-size:16px;padding:12px 14px;border:1px solid #DDD;border-radius:12px;background:#fff}
 .req textarea{min-height:110px;resize:vertical}
 .req .w{grid-column:1/-1}
+.req .pbtn{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid #DDD;border-radius:12px;padding:12px 18px;font-weight:700;font-size:15px;cursor:pointer;margin:0}
+.req .sr{position:absolute;width:1px;height:1px;opacity:0}
 .req .phs{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .req .phs img{width:72px;height:72px;object-fit:cover;border-radius:10px}
 .req .agree{display:flex;gap:8px;align-items:flex-start;font-size:14px;color:var(--soft);font-weight:500}
@@ -166,7 +168,7 @@ try{if(sessionStorage.getItem('hg_ok')==='1')document.getElementById('gate').rem
 <div><label for="r_wish">희망 일정</label><input id="r_wish" maxlength="40" placeholder="예: 다음 주 평일 오전"></div>
 <div class="w"><label for="r_addr">주소 (동까지만 적어도 돼요)</label><input id="r_addr" maxlength="200" placeholder="예: 김포시 장기동"></div>
 <div class="w"><label for="r_detail">어떤 작업인지 적어 주세요</label><textarea id="r_detail" maxlength="1000" placeholder="예: 주방 싱크대 위치를 옮기려고 해요. 배수관도 같이 옮겨야 해요."></textarea></div>
-<div class="w"><label for="r_ph">현장 사진 (최대 5장)</label><input id="r_ph" type="file" accept="image/*" multiple><div class="phs" id="r_phs"></div></div>
+<div class="w"><label>현장 사진 (최대 5장)</label><label for="r_ph" class="pbtn"><svg width="18" height="18"><use href="#i-cam"/></svg>사진 고르기</label><input id="r_ph" type="file" accept="image/*" multiple class="sr"><div class="phs" id="r_phs"></div></div>
 <label class="agree w"><input type="checkbox" id="r_ok"><span>견적 상담을 위해 성함·연락처·주소를 받는 데 동의해요. 상담이 끝나면 1년 뒤 지워요.</span></label>
 <div class="msg" id="r_msg" role="status"></div>
 <button id="r_btn">견적 요청 보내기</button>
