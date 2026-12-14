@@ -6,7 +6,7 @@ returns text language plpgsql security definer set search_path to '' as $$
 declare ph text := regexp_replace(coalesce(p_phone,''), '[^0-9]', '', 'g');
 begin
   if length(ph) < 9 or length(ph) > 12 then return '연락처를 확인해 주세요'; end if;
-  if length(coalesce(p_detail,'')) > 1000 or length(coalesce(p_address,'')) > 200 or length(coalesce(p_name,'')) > 40 then return '내용이 너무 길어요'; end if;
+  if length(coalesce(p_detail,'')) > 1000 or length(coalesce(p_address,'')) > 200 or length(coalesce(p_name,'')) > 40 or length(coalesce(p_work_type,'')) > 40 or length(coalesce(p_wish,'')) > 40 then return '내용이 너무 길어요'; end if;
   if coalesce(array_length(p_photos,1),0) > 5 or exists (select 1 from unnest(coalesce(p_photos,'{}')) x where x !~ '^req/[0-9a-z-]+\.jpg$') then return '사진을 다시 올려 주세요'; end if;
   if (select count(*) from public.seolbi_jobs where source = '홈페이지' and created_at > now() - interval '10 minutes') >= 5
      or exists (select 1 from public.seolbi_jobs where phone = ph and created_at > now() - interval '10 minutes') then
@@ -26,3 +26,7 @@ create policy o_req_ins on storage.objects for insert to anon with check (bucket
 -- 일감 들어온 곳 목록에 '홈페이지' 추가
 update public.seolbi_settings set data = jsonb_set(data, '{sources}', (data->'sources') || '["홈페이지"]'::jsonb)
   where id = 1 and not (data->'sources') ? '홈페이지';
+
+-- 무료 요금제 잠들기 방지용 (GitHub Actions가 매일 호출)
+create or replace function public.seolbi_ping() returns int language sql stable as $$ select 1 $$;
+grant execute on function public.seolbi_ping() to anon;

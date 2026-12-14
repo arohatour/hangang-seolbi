@@ -1,0 +1,13 @@
+name: 장부 DB 깨우기
+on:
+  schedule:
+    - cron: '17 21 * * *'   # 매일 한국시간 06:17
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          curl -fsS -X POST 'https://ahlboiggplrrgrfzvfvx.supabase.co/rest/v1/rpc/seolbi_ping' \
+            -H 'apikey: sb_publishable_JNwvSu1i3DAB8znpTEfQgw_2QEIRkPR' \
+            -H 'Content-Type: application/json' -d '{}'
