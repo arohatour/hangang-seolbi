@@ -237,12 +237,13 @@ try{if(sessionStorage.getItem('hg_ok')==='1')document.getElementById('gate').rem
   if(!$('r_ok').checked){msg('개인정보 동의에 체크해 주세요');return}
   var b=$('r_btn');b.disabled=true;b.textContent='보내는 중…';msg('');
   try{
-   var paths=[];
-   for(var i=0;i<PH.length;i++){var blob=await shrink(PH[i]).catch(function(){return null});if(!blob)continue;var p='req/'+crypto.randomUUID()+'.jpg';var r=await sb.storage.from('seolbi').upload(p,blob,{contentType:'image/jpeg'});if(!r.error)paths.push(p)}
+   var paths=[],bad=0;
+   for(var i=0;i<PH.length;i++){var blob=await shrink(PH[i]).catch(function(){return null});if(!blob){bad++;continue}var p='req/'+crypto.randomUUID()+'.jpg';var r=await sb.storage.from('seolbi').upload(p,blob,{contentType:'image/jpeg'});if(r.error)bad++;else paths.push(p)}
    var res=await sb.rpc('seolbi_request',{p_name:$('r_name').value,p_phone:ph,p_address:$('r_addr').value,p_work_type:$('r_type').value,p_detail:$('r_detail').value,p_wish:$('r_wish').value,p_photos:paths});
    if(res.error)throw res.error;
    if(res.data!=='ok'){msg(res.data);b.disabled=false;b.textContent='견적 요청 보내기';return}
-   $('reqbox').innerHTML='<div class="done"><b>견적 요청이 접수됐어요</b>확인하고 실장이 바로 연락드릴게요.<br>급하시면 <a href="tel:050713195462" style="font-weight:800">0507-1319-5462</a>로 전화 주세요.</div>';
+   sb.functions.invoke('seolbi-notify').catch(function(){});
+   $('reqbox').innerHTML='<div class="done"><b>견적 요청이 접수됐어요</b>확인하고 실장이 바로 연락드릴게요.<br>'+(bad?'사진 '+bad+'장은 못 올라갔어요. 연락드릴 때 다시 받을게요.<br>':'')+'급하시면 <a href="tel:050713195462" style="font-weight:800">0507-1319-5462</a>로 전화 주세요.</div>';
   }catch(err){msg('전송이 안 됐어요. 전화(0507-1319-5462)로 연락 주세요');b.disabled=false;b.textContent='견적 요청 보내기'}
  });
 })();

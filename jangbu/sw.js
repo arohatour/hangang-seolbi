@@ -7,3 +7,8 @@ self.addEventListener('fetch',e=>{
   if(e.request.method!=='GET'||u.origin!==location.origin||e.request.mode!=='navigate')return;
   e.respondWith(fetch(e.request).then(res=>{if(res.ok){const cp=res.clone();caches.open(CACHE).then(c=>c.put('page',cp));}return res}).catch(()=>caches.match('page')));
 });
+/* 새 견적 요청 알림 */
+self.addEventListener('push',e=>{let d={};try{d=e.data.json()}catch(_){}
+  e.waitUntil(self.registration.showNotification(d.title||'새 견적 요청',{body:d.body||'장부에서 확인해 주세요',icon:'icons/192.png',tag:d.tag}))});
+self.addEventListener('notificationclick',e=>{e.notification.close();
+  e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(w=>{const c=w.find(x=>x.url.startsWith(self.registration.scope));return c?c.focus():self.clients.openWindow(self.registration.scope)}))});
