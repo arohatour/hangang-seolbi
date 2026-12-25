@@ -92,6 +92,7 @@ body.staff .own{display:none!important}body:not(.staff) .stf{display:none!import
 <button class="fab" id="fab" style="display:none" onclick="jobM()">+ 새 현장</button>
 <div id="modal"><div class="box" id="mb"></div></div>
 
+<script src="say.js"></script>
 <script>
 /* 한강제일설비 장부 — 설비 현장·매출·마진 기록 (아로하와 별도 DB) */
 const sb = supabase.createClient('https://ahlboiggplrrgrfzvfvx.supabase.co', 'sb_publishable_JNwvSu1i3DAB8znpTEfQgw_2QEIRkPR');
@@ -260,7 +261,7 @@ V.jobs = () => {
 /* ---------- 현장 입력·수정 ---------- */
 let PH = [], PH0 = [];
 function modal(h){ $('#mb').innerHTML = h; $('#modal').style.display = 'flex'; $('#modal').scrollTop = 0; }
-function closeM(){ $('#modal').style.display = 'none'; }
+function closeM(){ sayStop(); $('#modal').style.display = 'none'; }
 const opts = (arr, v) => { const a = [...arr]; if (v && !a.includes(v)) a.push(v); return '<option value=""></option>' + a.map(x => `<option ${x===v?'selected':''}>${esc(x)}</option>`).join(''); };
 function jobM(id, day){
   const j = id ? JOBS.find(x => x.id === id) : { job_date: day || today(), status: !isOwner ? 'quote' : day && day > today() ? 'booked' : 'done', pay_method: '계좌이체', receipt: '미발행', amount:0, material_cost:0, labor_cost:0, other_cost:0, paid_amount:0, photos:[], items:[], vat_separate:true };
@@ -268,6 +269,7 @@ function jobM(id, day){
   PH = [...(j.photos || [])]; PH0 = isOwner ? [] : [...PH]; IT = (j.items || []).map(x => ({...x})); if (!IT.length) IT.push({ name:'', qty:1, price:0 });
   const n = (k, l, ph='') => `<div><label>${l}</label><input name="${k}" inputmode="numeric" ${k==='amount'?'onfocus="this.dataset.auto=0"':''} value="${j[k] ? (+j[k]).toLocaleString('ko-KR') : ''}" placeholder="${ph||'0'}" oninput="numFmt(this);calc()"></div>`;
   modal(`<h2>${isOwner ? (id ? '현장 수정' : '새 현장') : (id ? '견적 수정' : '새 견적')}</h2>
+  ${id ? '' : sayBox()}
   <form id="jf" onsubmit="return false">
   <div class="chips own" id="stc" style="margin-bottom:12px">${Object.entries(ST).map(([v,t]) => `<button type="button" data-v="${v}" class="${j.status===v?'on':''}">${t}</button>`).join('')}</div>
   <div class="f">
@@ -312,7 +314,7 @@ function jobM(id, day){
     <button type="button" class="btn s" onclick="closeM()">닫기</button><button type="button" class="btn s" onclick="saveJob('${id||''}', true)">견적서</button><button type="button" class="btn y" id="sv" onclick="saveJob('${id||''}')">저장</button></div>
   </form>`);
   $('#stc').onclick = e => { const b = e.target.closest('button'); if (!b) return; $('#stc').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); };
-  calc(); drawPh(); itDraw();
+  calc(); drawPh(); itDraw(); if (!id) sayBind();
 }
 function numFmt(i){ const v = i.value.replace(/[^\d]/g,''); i.value = v ? (+v).toLocaleString('ko-KR') : ''; }
 const fv = k => { const e = $('#jf').elements[k]; return e ? (e.type === 'checkbox' ? e.checked : e.value) : ''; };
