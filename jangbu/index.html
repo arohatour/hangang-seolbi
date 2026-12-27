@@ -95,6 +95,9 @@ body.staff .own{display:none!important}body:not(.staff) .stf{display:none!import
 
 <script>
 /* 한강제일설비 장부 — 설비 현장·매출·마진 기록 (아로하와 별도 DB) */
+/* 비밀번호 찾기 메일로 들어왔는지 (로그인 처리하면서 주소가 지워지기 전에 확인) */
+let REC = /[#&?]type=recovery/.test(location.hash + location.search);
+const LINK_ERR = /error_code=|error=/.test(location.hash);
 const sb = supabase.createClient('https://ahlboiggplrrgrfzvfvx.supabase.co', 'sb_publishable_JNwvSu1i3DAB8znpTEfQgw_2QEIRkPR');
 const $ = s => document.querySelector(s), M = $('#M');
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -123,6 +126,7 @@ async function init(){
       if (ok) return mfaView(ok.id);
     }
   }
+  if (REC) return pwView();
   ME = (await q(sb.rpc('seolbi_me'))) || {};
   isOwner = ME.role === 'owner'; roleUI();
   if (!ME.org){
@@ -150,8 +154,20 @@ function loginView(){
     if (r.error) return alert(r.error.message);
     if (!r.data.session) return alert('확인 메일을 보냈어요. 메일의 링크를 누른 뒤 로그인하세요.'); init(); };
   $('#fg').onclick = async e => { e.preventDefault(); const email = $('#em').value.trim() || prompt('가입한 이메일') || ''; if (!email) return;
-    const r = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname }); if (r.error) return alert(r.error.message); alert('비밀번호 재설정 메일을 보냈어요.'); };
+    const r = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname }); if (r.error) return alert(r.error.message); alert('메일을 보냈어요. 메일의 링크를 누르면 새 비밀번호를 정할 수 있어요.'); };
   $('#go').onclick = go; $('#pw').onkeydown = e => { if (e.key === 'Enter') go(); };
+}
+/* 새 비밀번호 정하기 (메일 링크로 들어왔을 때) */
+function pwView(){
+  $('#hd').style.display = 'none'; $('#fab').style.display = 'none';
+  M.innerHTML = `<div class="card login"><h2>새 비밀번호 정하기</h2>${pwForm()}<button class="btn" style="width:100%;margin-top:14px" onclick="setPw()">저장</button></div>`;
+}
+const pwForm = () => `<label>새 비밀번호 (8자 이상)</label><input id="np" type="password" autocomplete="new-password"><label style="margin-top:12px">한 번 더</label><input id="np2" type="password" autocomplete="new-password">`;
+async function setPw(){
+  const a = $('#np').value; if (a.length < 8) return alert('8자 이상으로 넣어 주세요'); if (a !== $('#np2').value) return alert('두 칸이 서로 달라요');
+  const r = await sb.auth.updateUser({ password: a });
+  if (r.error) return alert(r.error.code === 'same_password' ? '지금 쓰는 비밀번호와 같아요. 다른 걸로 넣어 주세요.' : r.error.code === 'weak_password' ? '너무 쉬운 비밀번호예요. 다른 걸로 넣어 주세요.' : r.error.code === 'reauthentication_needed' ? '로그아웃한 뒤 다시 로그인해서 바꿔 주세요.' : '비밀번호를 못 바꿨어요: ' + r.error.message);
+  alert('비밀번호를 바꿨어요'); if (REC){ REC = false; history.replaceState(null, '', location.pathname); init(); } else { $('#np').value = $('#np2').value = ''; }
 }
 function mfaView(fid){
   $('#hd').style.display = 'none'; $('#fab').style.display = 'none';
@@ -594,6 +610,7 @@ V.set = async () => {
     ${og.map(o => `<div class="list-x"><span>${esc(o.name)}${o.active ? '' : ' <span class="tag r">멈춤</span>'}<br><span class="muted">${esc(o.email)}</span></span><button class="btn s sm" onclick="orgOn('${o.id}',${!o.active})">${o.active ? '멈추기' : '다시 쓰기'}</button></div>`).join('')}
     <div class="f" style="margin-top:8px"><input id="ogn" maxlength="30" placeholder="상호나 이름"><input id="oge" type="email" placeholder="이메일"></div><div class="act" style="margin-top:8px"><button class="btn sm" onclick="orgAdd()">추가</button></div></div>` : ''}
   ${isOwner ? `<div class="card"><h2>알림</h2><p class="muted">${ME.home ? '홈페이지 견적 요청이나 같이 하기' : '같이 하기'} 소식이 오면 이 휴대폰에 알림이 와요. 쓰는 기기마다 한 번씩 켜 주세요.</p><button class="btn sm" onclick="pushOn()">이 기기에서 알림 켜기</button></div>` : ''}
+  <div class="card"><h2>비밀번호 바꾸기</h2>${pwForm()}<div class="act"><button class="btn sm" onclick="setPw()">바꾸기</button></div></div>
   <div class="card"><h2>휴대폰 홈 화면에 앱처럼 두기</h2><p class="muted">크롬 메뉴(⋮) → '홈 화면에 추가'를 누르면 앱처럼 바로 열려요.</p></div>`;
 };
 function saveBiz(){ S.biz = {}; document.querySelectorAll('#bizf [data-k]').forEach(i => S.biz[i.dataset.k] = i.value.trim()); S.quote_valid_days = +$('#qvd').value.replace(/\D/g,'') || 14; S.quote_note = $('#qnote').value.trim(); saveS(); alert('저장했어요'); }
@@ -629,6 +646,7 @@ document.addEventListener('visibilitychange', async () => {
   _rf = Date.now(); await loadJobs(); if ($('#modal').style.display !== 'flex' && cur !== 'set') V[cur]();
 });
 
+if (LINK_ERR) alert('메일 링크가 만료됐거나 이미 쓴 링크예요. 로그인 화면에서 다시 해 주세요.');
 $('#modal').onclick = e => { if (e.target.id === 'modal') closeM(); };
 init();
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
