@@ -76,6 +76,7 @@ label{display:block;font-size:12.5px;color:var(--m);margin:0 0 4px}
 .cal .su{color:var(--r)}.cal .sa{color:#2563a8}
 .cal .e{font-size:11px;line-height:1.45;padding:0 3px;border-radius:4px;white-space:nowrap;overflow:hidden;width:100%}
 .cal .e.booked{background:var(--y);color:#111}.cal .e.done{background:#e3f3e8;color:var(--g)}.cal .e.quote{background:#eee;color:#555}
+.cal .e.share{background:#d6e6f8;color:#174a86}.tag.b{background:#d6e6f8;color:#174a86}
 .cal .mo{font-size:11px;color:var(--m);padding-left:3px}
 .calh{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.calh b{font-size:17px}
 body.staff .own{display:none!important}body:not(.staff) .stf{display:none!important}
@@ -83,7 +84,7 @@ body.staff .own{display:none!important}body:not(.staff) .stf{display:none!import
 </head>
 <body>
 <header id="hd" style="display:none">
-  <div class="top"><div class="logo">한강<b>제일</b>설비 장부</div><a href="#" id="out">로그아웃</a></div>
+  <div class="top"><div class="logo" id="lg">한강<b>제일</b>설비 장부</div><a href="#" id="out">로그아웃</a></div>
   <nav id="nav">
     <button data-k="q" class="stf">견적</button><button data-k="home" class="own">홈</button><button data-k="cal">달력</button><button data-k="jobs" class="own">현장</button><button data-k="money" class="own">월 합계</button><button data-k="set" class="own">설정</button>
   </nav>
@@ -104,7 +105,7 @@ const addMonths = (d, n) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCMont
 const ST = { quote:'견적만', booked:'예약', done:'완료', cancel:'취소' };
 const PAY = ['계좌이체','현금','카드','미정'];
 const RCPT = ['미발행','현금영수증','세금계산서','카드 결제'];
-let S = { work_types:[], sources:[], as_months:12, biz:{}, quote_valid_days:14, quote_note:'' }, JOBS = [], cur = 'home', isOwner = false;
+let S = { work_types:[], sources:[], as_months:12, biz:{}, quote_valid_days:14, quote_note:'' }, JOBS = [], cur = 'home', isOwner = false, ME = {}, SH = [];
 async function q(p){ const r = await p; if (r.error){ alert('오류: ' + r.error.message); throw r.error; } return r.data; }
 const margin = j => (j.amount||0) - (j.material_cost||0) - (j.labor_cost||0) - (j.other_cost||0);
 const unpaid = j => j.status === 'done' ? Math.max(0, (j.amount||0) - (j.paid_amount||0)) : 0;
@@ -122,17 +123,16 @@ async function init(){
       if (ok) return mfaView(ok.id);
     }
   }
-  const uid = session.user.id;
-  await sb.rpc('seolbi_claim_first');
-  const mem = await sb.from('seolbi_members').select('role').eq('user_id', uid).maybeSingle();
-  isOwner = !!(mem.data && mem.data.role === 'owner'); roleUI();
-  if (!mem.data){
+  ME = (await q(sb.rpc('seolbi_me'))) || {};
+  isOwner = ME.role === 'owner'; roleUI();
+  if (!ME.org){
     $('#hd').style.display = 'none'; $('#fab').style.display = 'none';
     M.innerHTML = `<div class="card login"><h2>승인 대기</h2><p>대표님이 설정에서 이 이메일을 추가하면 쓸 수 있어요.</p><button class="btn s" onclick="logout()">로그아웃</button></div>`;
     return;
   }
-  const set = await q(sb.from('seolbi_settings').select('data').eq('id',1).maybeSingle());
+  const set = await q(sb.from('seolbi_settings').select('data').eq('org', ME.org).maybeSingle());
   if (set && set.data) S = Object.assign(S, set.data);
+  if (!ME.home){ $('#lg').textContent = ME.name + ' 장부'; document.title = ME.name + ' 장부'; }
   $('#hd').style.display = 'block'; $('#fab').style.display = 'block';
   await loadJobs(); go(cur);
 }
@@ -162,18 +162,19 @@ function mfaView(fid){
   $('#mg').onclick = go; $('#mc').onkeydown = e => { if (e.key === 'Enter') go(); }; $('#mc').focus();
 }
 function roleUI(){ document.body.classList.toggle('staff', !isOwner); $('#fab').textContent = isOwner ? '+ 새 현장' : '+ 새 견적'; cur = isOwner ? (cur === 'q' ? 'home' : cur) : (cur === 'cal' ? 'cal' : 'q'); }
-async function logout(){ await sb.auth.signOut(); init(); }
+async function logout(){ await sb.auth.signOut(); location.reload(); }
 $('#out').onclick = e => { e.preventDefault(); logout(); };
 
 /* ---------- 데이터 ---------- */
 /* 직원은 '견적만' 상태만 등록·수정 (DB 규칙으로도 막음), 삭제·자재비·마진·수금 없음 */
-const STAFF_COLS = 'id,job_date,status,customer_name,phone,address,work_type,detail,source,amount,memo,photos,items,vat_separate,quote_note,created_at,sent_at,is_new';
+const STAFF_COLS = 'id,job_date,job_time,status,customer_name,phone,address,work_type,detail,source,amount,memo,photos,items,vat_separate,quote_note,created_at,sent_at,is_new';
 async function loadJobs(){
   JOBS = [];
   for (let from = 0; ; from += 1000){
     const d = await q(sb.from('seolbi_jobs').select(isOwner ? '*' : STAFF_COLS).order('job_date',{ascending:false}).order('created_at',{ascending:false}).range(from, from + 999));
     JOBS.push(...d); if (d.length < 1000) break;
   }
+  SH = isOwner ? await q(sb.rpc('seolbi_share_list')) : [];
 }
 function go(k){ cur = k; document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.k === k)); V[k](); window.scrollTo(0,0); }
 $('#nav').onclick = e => { const k = e.target.closest('button')?.dataset.k; if (k) go(k); };
@@ -185,7 +186,7 @@ V.home = () => {
   const mon = JOBS.filter(j => live(j) && j.job_date.startsWith(ym));
   const sales = mon.reduce((a,j) => a + (j.amount||0), 0), mg = mon.reduce((a,j) => a + margin(j), 0);
   const un = JOBS.filter(j => unpaid(j) > 0), unSum = un.reduce((a,j) => a + unpaid(j), 0);
-  const bk = JOBS.filter(j => j.status === 'booked').sort((a,b) => a.job_date < b.job_date ? -1 : 1);
+  const bk = [...JOBS.filter(j => j.status === 'booked'), ...shOn().filter(x => !x.done_at)].sort(byDay);
   const as = JOBS.filter(j => live(j) && j.as_until && j.as_until >= t).sort((a,b) => a.as_until < b.as_until ? -1 : 1);
   M.innerHTML = `
   <div class="grid">
@@ -194,14 +195,83 @@ V.home = () => {
     <div class="st"><div class="l">${+ym.slice(5)}월 완료 현장</div><div class="v">${mon.length}건</div></div>
     <div class="st"><div class="l">못 받은 돈</div><div class="v" style="color:${unSum?'var(--r)':'inherit'}">${man(unSum)}</div></div>
   </div>
-  ${quoteCards()}
+  ${shareCards()}${quoteCards()}
   ${un.length ? `<div class="card"><h2>못 받은 돈 <span class="muted">${un.length}건</span></h2>${un.map(j => rowH(j, `<span style="color:var(--r)">${won(unpaid(j))}</span>`)).join('')}</div>` : ''}
-  <div class="card"><h2>예약된 현장 <span class="muted">${bk.length}건</span></h2>${bk.map(j => rowH(j, j.job_date.slice(5).replace('-','/'))).join('') || '<p class="muted">없음</p>'}</div>
+  <div class="card"><h2>예약된 현장 <span class="muted">${bk.length}건</span></h2>${bk.map(j => j.dir ? rowS(j) : rowH(j, j.job_date.slice(5).replace('-','/') + (hm(j) ? ' ' + hm(j) : ''))).join('') || '<p class="muted">없음</p>'}</div>
   <div class="card"><h2>A/S 기간 남은 현장 <span class="muted">${as.length}건</span></h2>${as.slice(0,30).map(j => rowH(j, `~${j.as_until.slice(2).replaceAll('-','.')}`)).join('') || '<p class="muted">없음</p>'}</div>`;
 };
 function rowH(j, right){
-  return `<div class="row" onclick="jobM('${j.id}')"><div><div>${esc(j.customer_name || '이름 없음')} <span class="tag ${j.status==='done'?'g':j.status==='cancel'?'':'y'}">${ST[j.status]}</span></div>
+  return `<div class="row" onclick="jobM('${j.id}')"><div><div>${esc(j.customer_name || '이름 없음')} <span class="tag ${j.status==='done'?'g':j.status==='cancel'?'':'y'}">${ST[j.status]}</span>${shOf(j.id).map(x => `<span class="tag ${x.status==='accepted'?'b':''}">${esc(x.other)} ${x.done_at?'작업 끝':x.status==='accepted'?'같이':'답 대기'}</span>`).join('')}</div>
     <div class="s">${j.job_date.slice(5).replace('-','/')} · ${esc(j.work_type || '')}${j.address ? ' · ' + esc(j.address.split(' ').slice(0,3).join(' ')) : ''}</div></div><div class="a">${right}</div></div>`;
+}
+
+/* ---------- 같이 하기: 요청 → 수락하면 양쪽 달력에 표시 ---------- */
+const hm = j => (j.job_time || '').slice(0,5);
+const dt = (d, t) => `${+d.slice(5,7)}/${+d.slice(8)} (${'일월화수목금토'[new Date(d + 'T00:00:00Z').getUTCDay()]})${t ? ' ' + t.slice(0,5) : ''}`;
+const byDay = (a,b) => (a.job_date + (hm(a) || '99')).localeCompare(b.job_date + (hm(b) || '99'));
+const shOn = () => SH.filter(x => x.dir === 'in' && x.status === 'accepted');
+const shOf = id => SH.filter(x => x.dir === 'out' && x.job_id === id && (x.status === 'pending' || x.status === 'accepted'));
+const payT = x => x.pay ? won(x.pay) : '따로 얘기';
+function rowS(x){
+  return `<div class="row" onclick="shareV('${x.id}')"><div><div>${esc(x.customer_name || x.area)} <span class="tag b">${esc(x.other)} 같이</span>${x.done_at ? '<span class="tag g">작업 끝</span>' : ''}</div>
+    <div class="s">${dt(x.job_date, x.job_time)} · ${esc(x.work_type || '')} · ${esc(x.area)}</div></div><div class="a">${payT(x)}</div></div>`;
+}
+function shareCards(){
+  const inn = SH.filter(x => x.dir === 'in' && x.status === 'pending'), wait = SH.filter(x => x.dir === 'out' && x.status === 'pending'), news = SH.filter(x => x.unseen);
+  const nt = x => x.status === 'cancelled' ? '같이 하기가 취소됐어요' : x.status === 'declined' ? '거절했어요' : x.done_at ? '작업을 끝냈어요' : '수락했어요. 달력에 표시했어요';
+  return `${inn.length ? `<div class="card" style="border:2px solid #174a86"><h2>같이 하기 요청 <span class="muted">${inn.length}건</span></h2>${inn.map(x => `<div style="padding:10px 2px;border-bottom:1px solid var(--line)">
+      <div><b>${esc(x.other)}</b>${x.moved ? ' <span class="tag r">날짜 바뀜 · 다시 확인</span>' : ''}</div>
+      <div style="margin-top:4px">${x.moved && x.prev_date ? `<s class="muted">${dt(x.prev_date, x.prev_time)}</s> → ` : ''}<b>${dt(x.job_date, x.job_time)}</b> · ${esc(x.area)}</div>
+      <div style="margin-top:2px">${esc(x.work_type || '작업 종류 미정')} · 받을 몫 <b>${payT(x)}</b></div>${x.note ? `<div class="muted" style="margin-top:3px;white-space:pre-line">${esc(x.note)}</div>` : ''}
+      <div style="display:flex;gap:8px;margin-top:9px"><button class="btn y" style="flex:1" onclick="shAns('${x.id}',true)">수락</button><button class="btn s" style="flex:1" onclick="shAns('${x.id}',false)">거절</button></div></div>`).join('')}</div>` : ''}
+  ${news.length ? `<div class="card"><h2>같이 하기 소식</h2>${news.map(x => `<div class="list-x"><span><b>${esc(x.other)}</b> ${nt(x)}<br><span class="muted">${dt(x.job_date, x.job_time)} · ${esc(x.area)}</span></span><button class="btn s sm" onclick="shDo('seolbi_share_seen',{p_id:'${x.id}'})">확인</button></div>`).join('')}</div>` : ''}
+  ${wait.length ? `<div class="card"><h2>답 기다리는 요청 <span class="muted">${wait.length}건</span></h2>${wait.map(x => `<div class="list-x"><span><b>${esc(x.other)}</b><br><span class="muted">${dt(x.job_date, x.job_time)} · ${esc(x.area)}</span></span><button class="btn s sm" onclick="shCancel('${x.id}')">요청 취소</button></div>`).join('')}</div>` : ''}`;
+}
+const ping = () => { sb.functions.invoke('seolbi-notify').catch(() => {}); };
+async function shDo(fn, args){
+  const r = await q(sb.rpc(fn, args)); if (r !== 'ok') alert(r); else if (fn !== 'seolbi_share_seen') ping();
+  await loadJobs(); go(cur); return r === 'ok';
+}
+/* 같은 날 1시간 안에 다른 일정이 있으면 알려 줌 */
+function clash(date, time, jid, sid){
+  if (!time) return ''; const mi = t => +t.slice(0,2)*60 + +t.slice(3,5);
+  const c = [...JOBS.filter(j => j.status === 'booked' && j.id !== jid), ...shOn().filter(x => x.id !== sid && !x.done_at)].find(x => x.job_date === date && x.job_time && Math.abs(mi(x.job_time) - mi(time)) < 60);
+  return c ? `${dt(c.job_date, c.job_time)} ${c.customer_name || c.work_type || ''} 일정과 1시간 안에 겹쳐요.` : '';
+}
+function shAns(id, ok){
+  const x = SH.find(y => y.id === id), c = ok ? clash(x.job_date, x.job_time, null, id) : '';
+  if (ok ? c && !confirm(c + ' 그래도 수락할까요?') : !confirm('이 요청을 거절할까요?')) return;
+  return shDo('seolbi_share_answer', { p_id: id, p_ok: ok, p_date: x.job_date, p_time: x.job_time });
+}
+async function shCancel(id, t){ if (confirm(t || '이 요청을 취소할까요? 상대에게도 알려 줘요.') && await shDo('seolbi_share_cancel', { p_id: id })) closeM(); }
+async function shDone(id){ if (confirm('작업을 끝냈다고 알릴까요?') && await shDo('seolbi_share_done', { p_id: id })) closeM(); }
+/* 받은 현장 보기 */
+function shareV(id){
+  const x = SH.find(y => y.id === id); if (!x) return;
+  const l = (k, v) => v ? `<div style="padding:7px 0;border-bottom:1px solid var(--line)"><span class="muted">${k}</span><div style="white-space:pre-line">${esc(v)}</div></div>` : '';
+  const b = (h, t) => `<a class="btn s sm" style="text-decoration:none" ${h}>${t}</a>`;
+  modal(`<h2>${esc(x.other)}와(과) 같이 하는 현장</h2>${l('날짜', dt(x.job_date, x.job_time))}${l('손님', x.customer_name)}${l('연락처', x.phone)}${l('주소', x.address || x.area)}${l('작업', [x.work_type, x.detail].filter(Boolean).join('\n'))}${l('받을 몫', payT(x))}${l('전달 사항', x.note)}
+    <div style="display:flex;gap:6px;margin-top:12px">${x.phone ? b(`href="tel:${esc(x.phone)}"`, '전화') + b(`href="sms:${esc(x.phone)}"`, '문자') : ''}${x.address ? b(`target="_blank" rel="noopener" href="https://map.naver.com/p/search/${encodeURIComponent(x.address)}"`, '지도') : ''}</div>
+    <div class="act">${x.done_at ? '' : `<button class="btn s" onclick="shCancel('${id}','이 현장에서 빠질까요? 상대에게도 알려 줘요.')">못 하게 됐어요</button><span style="flex:1"></span>`}<button class="btn s" onclick="closeM()">닫기</button>${x.done_at ? '' : `<button class="btn y" onclick="shDone('${id}')">작업 끝</button>`}</div>`);
+}
+/* 요청 보내기 */
+const areaOf = a => { const o = []; for (const w of (a || '').trim().split(/\s+/)){ if (o.length < 4 && (/^(서울|부산|대구|인천|광주|대전|울산|세종|경기|강원)$/.test(w) || /^[가-힣]+\d*(도|시|군|구|읍|면|동|리)$/.test(w))) o.push(w); else break; } return o.join(' '); };
+async function shareM(jid){
+  const j = JOBS.find(x => x.id === jid), ps = await q(sb.rpc('seolbi_partners')), used = shOf(jid).map(x => x.other);
+  if (!ps.length) return modal(`<h2>같이 하기 요청</h2><p>아직 같이 할 분이 없어요.${ME.home ? ' 설정 → 따로 쓰는 기사님에서 먼저 추가해 주세요.' : ''}</p><div class="act"><button class="btn s" onclick="closeM()">닫기</button></div>`);
+  modal(`<h2>같이 하기 요청</h2><p style="margin:0 0 12px"><b>${dt(j.job_date, j.job_time)}</b> · ${esc(j.work_type || '작업 종류 미정')}</p>
+    <label>누구와 같이 할까요</label><div class="chips" id="shp">${ps.map(p => `<button type="button" data-v="${p.id}" ${used.includes(p.name) ? 'disabled style="opacity:.45"' : ''}>${esc(p.name)}${used.includes(p.name) ? ' (요청함)' : ''}</button>`).join('')}</div>
+    <div class="f" style="margin-top:12px"><div><label>지역</label><input id="sha" maxlength="40" value="${esc(areaOf(j.address))}" placeholder="예: 김포시 구래동"></div>
+    <div><label>상대가 받을 몫</label><input id="shm" inputmode="numeric" placeholder="비우면 '따로 얘기'" oninput="numFmt(this)"></div>
+    <div class="w"><label>전달 사항</label><textarea id="shn" maxlength="300" placeholder="예: 2인 작업, 절단기 가져와 주세요"></textarea></div></div>
+    <p class="muted" style="margin:10px 0 0">수락 전에는 날짜·지역·작업 종류·받을 몫·전달 사항만 보여요. 손님 이름·연락처·주소·작업 내용은 수락한 뒤에 보이고, 총금액과 마진은 계속 안 보여요.</p>
+    <div class="act"><button class="btn s" onclick="closeM()">닫기</button><button class="btn y" id="shs">요청 보내기</button></div>`);
+  $('#shp').onclick = e => { const b = e.target.closest('button'); if (b) $('#shp').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); };
+  $('#shs').onclick = async e => {
+    const to = $('#shp .on')?.dataset.v; if (!to) return alert('같이 할 분을 골라 주세요'); if (!$('#sha').value.trim()) return alert('지역을 넣어 주세요');
+    e.target.disabled = true;
+    try { if (await shDo('seolbi_share_send', { p_job: jid, p_to: to, p_area: $('#sha').value, p_pay: +$('#shm').value.replace(/\D/g,'') || 0, p_note: $('#shn').value })) closeM(); } finally { e.target.disabled = false; }
+  };
 }
 
 /* ---------- 견적 단계: 새 요청 → 보낼 것 → 보낸 것 ---------- */
@@ -221,20 +291,22 @@ let CM = today().slice(0,7), CD = today();
 V.cal = () => {
   const t = today(), [y, m] = CM.split('-').map(Number), pad = n => String(n).padStart(2,'0');
   const first = new Date(Date.UTC(y, m-1, 1)).getUTCDay(), last = new Date(Date.UTC(y, m, 0)).getUTCDate();
-  const ord = { booked:0, done:1, quote:2 }, by = {};
+  const ord = { booked:0, accepted:0, done:1, quote:2 }, by = {};
   JOBS.filter(j => j.status !== 'cancel').forEach(j => (by[j.job_date] ||= []).push(j));
-  Object.values(by).forEach(a => a.sort((x,z) => ord[x.status] - ord[z.status]));
+  shOn().forEach(x => (by[x.job_date] ||= []).push(x));
+  const tg = j => j.dir || (j.status === 'booked' && shOf(j.id).some(x => x.status === 'accepted')); /* 같이 하는 현장 */
+  Object.values(by).forEach(a => a.sort((x,z) => ord[x.status] - ord[z.status] || byDay(x,z)));
   let h = ['일','월','화','수','목','금','토'].map((w,i) => `<div class="w ${i===0?'su':i===6?'sa':''}">${w}</div>`).join('') + '<div></div>'.repeat(first);
   for (let d = 1; d <= last; d++){
     const k = `${CM}-${pad(d)}`, a = by[k] || [], wd = (first + d - 1) % 7;
-    h += `<button type="button" class="${k===CD?'on':''}" onclick="CD='${k}';V.cal()"><span class="d ${k===t?'td':wd===0?'su':wd===6?'sa':''}">${d}</span>${a.slice(0,2).map(j => `<span class="e ${j.status}">${esc(j.customer_name || j.work_type || '이름 없음')}</span>`).join('')}${a.length > 2 ? `<span class="mo">+${a.length-2}</span>` : ''}</button>`;
+    h += `<button type="button" class="${k===CD?'on':''}" onclick="CD='${k}';V.cal()"><span class="d ${k===t?'td':wd===0?'su':wd===6?'sa':''}">${d}</span>${a.slice(0,2).map(j => `<span class="e ${j.done_at && j.dir ? 'done' : tg(j) ? 'share' : j.status}">${tg(j) ? '같이 ' : ''}${esc(j.customer_name || j.work_type || '이름 없음')}</span>`).join('')}${a.length > 2 ? `<span class="mo">+${a.length-2}</span>` : ''}</button>`;
   }
   const list = by[CD] || [], [, cm, cd] = CD.split('-').map(Number);
   M.innerHTML = `<div class="card"><div class="calh"><button class="btn s sm" onclick="calMv(-1)">◀ 이전</button><b>${y}년 ${m}월</b><button class="btn s sm" onclick="calMv(1)">다음 ▶</button></div>
     <div class="cal">${h}</div>
-    <p class="muted own" style="margin:10px 0 0"><span class="tag y" style="background:var(--y);color:#111;margin-left:0">예약</span><span class="tag g">완료</span><span class="tag">견적만</span></p></div>
+    <p class="muted own" style="margin:10px 0 0"><span class="tag y" style="background:var(--y);color:#111;margin-left:0">예약</span><span class="tag b">같이 하는 현장</span><span class="tag g">완료</span><span class="tag">견적만</span></p></div>
   <div class="card"><h2>${cm}월 ${cd}일 <button class="btn sm" onclick="jobM(null,'${CD}')">+ 이날 ${isOwner ? '현장' : '견적'}</button></h2>
-    ${list.map(j => rowH(j, won(j.amount))).join('') || '<p class="muted">없음</p>'}</div>`;
+    ${list.map(j => j.dir ? rowS(j) : rowH(j, (hm(j) ? `<span class="muted">${hm(j)}</span> ` : '') + won(j.amount))).join('') || '<p class="muted">없음</p>'}</div>`;
 };
 function calMv(n){ CM = addMonths(CM + '-01', n).slice(0,7); CD = today().startsWith(CM) ? today() : CM + '-01'; V.cal(); }
 
@@ -272,6 +344,7 @@ function jobM(id, day){
   <div class="chips own" id="stc" style="margin-bottom:12px">${Object.entries(ST).map(([v,t]) => `<button type="button" data-v="${v}" class="${j.status===v?'on':''}">${t}</button>`).join('')}</div>
   <div class="f">
     <div><label>${isOwner ? '작업 날짜' : '날짜'}</label><input type="date" name="job_date" value="${j.job_date||''}"></div>
+    <div><label>방문 시간</label><input type="time" name="job_time" value="${hm(j)}"></div>
     <div><label>작업 종류</label><select name="work_type">${opts(S.work_types, j.work_type)}</select></div>
     <div><label>손님 이름</label><input name="customer_name" value="${esc(j.customer_name)}"></div>
     <div><label>연락처</label><input name="phone" type="tel" value="${esc(j.phone)}">${j.phone ? `<div style="display:flex;gap:6px;margin-top:6px"><a class="btn s sm" style="text-decoration:none" href="tel:${esc(j.phone)}">전화</a><a class="btn s sm" style="text-decoration:none" href="sms:${esc(j.phone)}">문자</a></div>` : ''}</div>
@@ -279,6 +352,8 @@ function jobM(id, day){
     <div class="w"><label>작업 내용</label><textarea name="detail" placeholder="예: 주방 싱크대 하수 배관 교체 2m">${esc(j.detail)}</textarea></div>
     <div><label>일감 들어온 곳</label><select name="source">${opts(S.sources, j.source)}</select></div>
   </div>
+  ${id && isOwner && (j.status === 'booked' || shOf(id).length) ? `<div class="sec">같이 하기</div>${shOf(id).map(x => `<div class="list-x"><span><b>${esc(x.other)}</b> <span class="tag ${x.status==='accepted'?'b':'y'}">${x.done_at?'작업 끝':x.status==='accepted'?'수락함':'답 기다리는 중'}</span><br><span class="muted">상대 몫 ${payT(x)}</span></span>${x.done_at?'':`<button type="button" class="btn s sm" onclick="shCancel('${x.id}')">취소</button>`}</div>`).join('')}
+    ${j.status === 'booked' ? `<button type="button" class="btn s sm" style="margin-top:8px" onclick="saveJob('${id}').then(ok => ok && shareM('${id}'))">같이 하기 요청</button>` : ''}` : ''}
   <div class="sec">견적 항목 <span class="muted" style="font-weight:400">견적서에 나가는 내용</span></div>
   <table class="it"><tbody id="its"></tbody></table>
   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px">
@@ -373,6 +448,8 @@ async function saveJob(id, showQuote){
   if (!fv('job_date')) return alert('작업 날짜를 넣어 주세요');
   const was = id ? JOBS.find(x => x.id === id) : null;
   if (was && was.status === 'quote' && st === 'booked' && fv('job_date') < today()){ $('#jf').elements.job_date.focus(); return alert('예약으로 바꾸려면 작업 날짜를 실제 작업할 날로 바꿔 주세요. 지금은 지난 날짜예요.'); }
+  const tm = fv('job_time'), cl = isOwner && st === 'booked' ? clash(fv('job_date'), tm, id) : ''; if (cl && !confirm(cl + ' 그래도 저장할까요?')) return;
+  if (id && shOf(id).some(x => !x.done_at) && st !== 'done' && (st === 'cancel' || fv('job_date') !== was.job_date || tm !== hm(was)) && !confirm(st === 'cancel' ? '같이 하는 분에게도 취소를 알려 줘요. 저장할까요?' : '날짜나 시간이 바뀌어서 같이 하는 분에게 다시 수락을 받아야 해요. 저장할까요?')) return;
   if (showQuote){
     const sub = itTotal(), tot = fv('vat_separate') ? sub + Math.round(sub/10) : sub;
     if (!sub && !fn('amount')) return alert('견적 항목이나 받을 금액을 먼저 넣어 주세요');
@@ -381,7 +458,7 @@ async function saveJob(id, showQuote){
       $('#jf').elements.amount.value = tot.toLocaleString('ko-KR');
     }
   }
-  const o = { status: st, job_date: fv('job_date'), work_type: fv('work_type') || null, customer_name: fv('customer_name').trim() || null, phone: fv('phone').trim() || null,
+  const o = { status: st, job_date: fv('job_date'), job_time: tm || null, work_type: fv('work_type') || null, customer_name: fv('customer_name').trim() || null, phone: fv('phone').trim() || null,
     address: fv('address').trim() || null, detail: fv('detail').trim() || null, source: fv('source') || null,
     amount: fn('amount'), material_cost: fn('material_cost'), labor_cost: fn('labor_cost'), other_cost: fn('other_cost'), material_doc: !!fv('material_doc'),
     pay_method: fv('pay_method') || null, paid_amount: fn('paid_amount'), paid_date: fv('paid_date') || null, receipt: fv('receipt') || null,
@@ -394,14 +471,17 @@ async function saveJob(id, showQuote){
   let saved;
   try { saved = id ? (await q(sb.from('seolbi_jobs').update(o).eq('id', id).select(isOwner ? '*' : STAFF_COLS)))[0] : (await q(sb.from('seolbi_jobs').insert(o).select(isOwner ? '*' : STAFF_COLS)))[0]; }
   finally { const b = $('#sv'); if (b) b.disabled = false; }
+  if (id && shOf(id).length) ping();
   await loadJobs(); go(cur);
   if (showQuote) quoteView(saved.id); else closeM();
+  return true;
 }
 async function delJob(id){
-  if (!confirm('이 현장 기록을 지울까요? 되돌릴 수 없어요.')) return;
+  const sh = shOf(id).length;
+  if (!confirm('이 현장 기록을 지울까요? 되돌릴 수 없어요.' + (sh ? ' 같이 하는 분에게도 취소를 알려 줘요.' : ''))) return;
   const j = JOBS.find(x => x.id === id);
-  await q(sb.from('seolbi_jobs').delete().eq('id', id));
-  if (j && j.photos && j.photos.length) await sb.storage.from('seolbi').remove(j.photos);
+  if (j && j.photos && j.photos.length) await sb.storage.from('seolbi').remove(j.photos); /* 현장이 있어야 사진을 지울 권한이 있음 */
+  await q(sb.from('seolbi_jobs').delete().eq('id', id)); if (sh) ping();
   closeM(); await loadJobs(); go(cur);
 }
 
@@ -413,7 +493,7 @@ function quoteView(id){
   const made = j.created_at ? kday(j.created_at) : today(), d = j.sent_at ? kday(j.sent_at) : j.status === 'quote' ? today() : made; /* 견적일 = 보낸 날 (안 보냈으면 오늘) */
   const valid = new Date(Date.parse(d) + (+S.quote_valid_days||14)*864e5).toISOString().slice(0,10);
   const note = (j.quote_note || S.quote_note || '').trim();
-  const no = 'HG-' + made.replaceAll('-','').slice(2) + '-' + j.id.slice(0,4).toUpperCase();
+  const no = (ME.home ? 'HG-' : 'Q-') + made.replaceAll('-','').slice(2) + '-' + j.id.slice(0,4).toUpperCase();
   modal(`<div id="qdoc">
     <h1>견 적 서</h1>
     <div class="hd"><div>
@@ -421,7 +501,7 @@ function quoteView(id){
       <div style="margin-top:6px">견적일 ${d} · 견적번호 ${no}</div>
       <div>유효기간 ${valid}까지</div>
       ${j.address ? `<div>현장 ${esc(j.address)}</div>` : ''}</div>
-      <div class="biz"><b>${esc(b.name || '한강제일설비')}</b>${b.no ? '사업자번호 ' + esc(b.no) + '<br>' : ''}${b.ceo ? '대표 ' + esc(b.ceo) + '<br>' : ''}${b.phone ? '연락처 ' + esc(b.phone) + '<br>' : ''}${b.addr ? esc(b.addr) : ''}</div></div>
+      <div class="biz"><b>${esc(b.name || ME.name)}</b>${b.no ? '사업자번호 ' + esc(b.no) + '<br>' : ''}${b.ceo ? '대표 ' + esc(b.ceo) + '<br>' : ''}${b.phone ? '연락처 ' + esc(b.phone) + '<br>' : ''}${b.addr ? esc(b.addr) : ''}</div></div>
     <p style="margin:14px 0 4px">아래와 같이 견적합니다.</p>
     <table><tr><td class="tot c" style="width:28%">합계 금액</td><td class="tot r">${won(tot)} ${j.vat_separate ? '(부가세 포함)' : ''}</td></tr></table>
     ${j.detail ? `<p style="margin:10px 0 0"><b>작업 내용</b> ${esc(j.detail)}</p>` : ''}
@@ -489,12 +569,13 @@ function csv(){
   const rows = JOBS.filter(j => j.job_date.startsWith(YR)).sort((a,b) => a.job_date < b.job_date ? -1 : 1).map(j => [j.job_date, ST[j.status], j.customer_name, j.phone, j.address, j.work_type, j.detail, j.source,
     j.amount, j.material_cost, j.material_doc?'O':'', j.labor_cost, j.other_cost, margin(j), j.pay_method, j.paid_amount, j.paid_date, unpaid(j), j.receipt, j.as_until, j.memo]);
   const c = '﻿' + [h, ...rows].map(r => r.map(x => { const s = String(x ?? ''); return /[",\n]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s; }).join(',')).join('\r\n');
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([c], { type: 'text/csv;charset=utf-8' })); a.download = `한강제일설비_장부_${YR}.csv`; a.click();
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([c], { type: 'text/csv;charset=utf-8' })); a.download = `${ME.name.replace(/[\\/:*?"<>|]/g, '')}_장부_${YR}.csv`; a.click();
 }
 
 /* ---------- 설정: 목록·A/S 기본 기간·같이 쓸 사람 (화면 다시 안 올려도 여기서 바꿈) ---------- */
 V.set = async () => {
   const mem = await q(sb.from('seolbi_members').select('email,role,created_at').order('created_at'));
+  const og = ME.home && isOwner ? await q(sb.rpc('seolbi_org_list')) : [];
   const lst = (k, t) => `<div class="card"><h2>${t}</h2>${S[k].map((x,i) => `<div class="list-x"><span>${esc(x)}</span>
       <button class="btn s sm" onclick="mvItem('${k}',${i},-1)" ${i?'':'disabled'}>↑</button><button class="btn s sm" onclick="rmItem('${k}',${i})">빼기</button></div>`).join('')}
     <div style="display:flex;gap:6px;margin-top:8px"><input id="add_${k}" placeholder="새 항목"><button class="btn sm" onclick="addItem('${k}')">추가</button></div></div>`;
@@ -506,18 +587,23 @@ V.set = async () => {
     <div class="act"><button class="btn sm" onclick="saveBiz()">저장</button></div></div>
   <div class="card"><h2>A/S 기본 기간</h2><p class="muted">'완료'로 저장할 때 A/S 날짜를 비워 두면 이 기간으로 자동으로 넣어요.</p>
     <div style="display:flex;gap:6px"><select id="asm">${[0,3,6,12,24].map(m => `<option value="${m}" ${+S.as_months===m?'selected':''}>${m?m+'개월':'자동으로 안 넣음'}</option>`).join('')}</select><button class="btn sm" onclick="setAsM()">저장</button></div></div>
-  <div class="card"><h2>같이 쓸 사람</h2><p class="muted">대표님은 항상 볼 수 있어요. 다른 사람(예: 사모님)은 이 화면에서 먼저 가입한 뒤, 여기서 그 이메일을 추가하면 돼요.</p>
+  <div class="card"><h2>내 장부를 같이 볼 사람</h2><p class="muted">대표님은 항상 볼 수 있어요. 다른 사람(예: 사모님)은 이 화면에서 먼저 가입한 뒤, 여기서 그 이메일을 추가하면 돼요.</p>
     ${mem.map(m => `<div class="list-x"><span>${esc(m.email)}${m.role==='owner'?' <span class="tag y">대표</span>':''}</span>${isOwner&&m.role!=='owner'?`<button class="btn s sm" data-e="${esc(m.email)}" onclick="setMem(this.dataset.e,false)">빼기</button>`:''}</div>`).join('') || '<p class="muted">없음</p>'}
     ${isOwner ? `<div style="display:flex;gap:6px;margin-top:8px"><input id="mem" type="email" placeholder="이메일"><button class="btn sm" onclick="setMem($('#mem').value,true)">추가</button></div><p class="muted" style="margin:8px 0 0">추가한 사람은 견적 등록·수정만 할 수 있어요. 삭제, 매출·마진, 설정은 대표만 돼요.</p>` : ''}</div>
-  ${isOwner ? `<div class="card"><h2>새 견적 요청 알림</h2><p class="muted">홈페이지로 견적 요청이 오면 이 휴대폰에 알림이 와요. 쓰는 기기마다 한 번씩 켜 주세요.</p><button class="btn sm" onclick="pushOn()">이 기기에서 알림 켜기</button></div>` : ''}
+  ${ME.home && isOwner ? `<div class="card"><h2>따로 쓰는 기사님</h2><p class="muted">자기 장부를 따로 쓰는 분이에요. 서로 장부는 안 보이고, 요청해서 수락한 현장만 같이 보여요. 그분이 이 화면에서 먼저 가입한 뒤 추가해 주세요.</p>
+    ${og.map(o => `<div class="list-x"><span>${esc(o.name)}${o.active ? '' : ' <span class="tag r">멈춤</span>'}<br><span class="muted">${esc(o.email)}</span></span><button class="btn s sm" onclick="orgOn('${o.id}',${!o.active})">${o.active ? '멈추기' : '다시 쓰기'}</button></div>`).join('')}
+    <div class="f" style="margin-top:8px"><input id="ogn" maxlength="30" placeholder="상호나 이름"><input id="oge" type="email" placeholder="이메일"></div><div class="act" style="margin-top:8px"><button class="btn sm" onclick="orgAdd()">추가</button></div></div>` : ''}
+  ${isOwner ? `<div class="card"><h2>알림</h2><p class="muted">${ME.home ? '홈페이지 견적 요청이나 같이 하기' : '같이 하기'} 소식이 오면 이 휴대폰에 알림이 와요. 쓰는 기기마다 한 번씩 켜 주세요.</p><button class="btn sm" onclick="pushOn()">이 기기에서 알림 켜기</button></div>` : ''}
   <div class="card"><h2>휴대폰 홈 화면에 앱처럼 두기</h2><p class="muted">크롬 메뉴(⋮) → '홈 화면에 추가'를 누르면 앱처럼 바로 열려요.</p></div>`;
 };
 function saveBiz(){ S.biz = {}; document.querySelectorAll('#bizf [data-k]').forEach(i => S.biz[i.dataset.k] = i.value.trim()); S.quote_valid_days = +$('#qvd').value.replace(/\D/g,'') || 14; S.quote_note = $('#qnote').value.trim(); saveS(); alert('저장했어요'); }
-async function saveS(){ await q(sb.from('seolbi_settings').update({ data: S, updated_at: new Date().toISOString() }).eq('id', 1)); V.set(); }
+async function saveS(){ await q(sb.from('seolbi_settings').update({ data: S, updated_at: new Date().toISOString() }).eq('org', ME.org)); V.set(); }
 function addItem(k){ const v = $('#add_' + k).value.trim(); if (!v || S[k].includes(v)) return; S[k].push(v); saveS(); }
 function rmItem(k, i){ if (confirm(`'${S[k][i]}'을(를) 목록에서 뺄까요? 이미 적은 현장 기록은 그대로예요.`)){ S[k].splice(i,1); saveS(); } }
 function mvItem(k, i, d){ const a = S[k]; [a[i+d], a[i]] = [a[i], a[i+d]]; saveS(); }
 function setAsM(){ S.as_months = +$('#asm').value; saveS(); }
+async function orgAdd(){ const r = await q(sb.rpc('seolbi_org_add', { p_email: $('#oge').value, p_name: $('#ogn').value })); if (r !== 'ok') return alert(r); V.set(); }
+async function orgOn(id, on){ if (!on && !confirm('이분이 장부를 못 쓰게 멈출까요? 기록은 지워지지 않고, 같이 하기로 한 현장은 취소돼요.')) return; const r = await q(sb.rpc('seolbi_org_active', { p_org: id, p_on: on })); if (r !== 'ok') alert(r); await loadJobs(); V.set(); }
 async function setMem(email, add){
   email = (email || '').trim(); if (!email) return;
   if (!add && !confirm(email + ' 님을 뺄까요?')) return;
