@@ -34,7 +34,8 @@ h2{font-size:16.5px;margin:0 0 10px;display:flex;justify-content:space-between;a
 .btn{background:var(--k);color:#fff;border:0;border-radius:8px;padding:10px 16px;font-size:14.5px;font-weight:600;cursor:pointer}
 .btn.y{background:var(--y);color:#111}.btn.s{background:#fff;color:var(--k);border:1px solid var(--k)}.btn.d{background:var(--r)}
 .btn.sm{padding:5px 10px;font-size:13px;white-space:nowrap}
-.fab{position:fixed;right:16px;bottom:18px;z-index:6;background:var(--y);color:#111;border:0;border-radius:30px;padding:15px 22px;font-size:16px;font-weight:800;box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer}
+.fabs{position:fixed;right:16px;bottom:18px;z-index:6;display:flex;flex-direction:row-reverse;gap:10px}.fab.mic{background:#fff;border:2px solid var(--k);padding:13px 16px;font-size:18px}#fab[style*="none"]+.mic{display:none}
+.fab{background:var(--y);color:#111;border:0;border-radius:30px;padding:15px 22px;font-size:16px;font-weight:800;box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer}
 .row{display:flex;justify-content:space-between;gap:10px;padding:11px 2px;border-bottom:1px solid var(--line);cursor:pointer;align-items:center}
 .row:last-child{border-bottom:0}.row .a{font-weight:700;white-space:nowrap}.row .s{font-size:13px;color:var(--m);margin-top:2px}
 .tag{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;background:#eee;margin-left:4px;font-weight:500}
@@ -90,10 +91,10 @@ body.staff .own{display:none!important}body:not(.staff) .stf{display:none!import
   </nav>
 </header>
 <main id="M"></main>
-<button class="fab" id="fab" style="display:none" onclick="jobM()">+ 새 현장</button>
+<div class="fabs"><button class="fab" id="fab" style="display:none" onclick="jobM()">+ 새 현장</button><button class="fab mic" id="mic" aria-label="말하기" onclick="sayOpen()">🎤</button></div>
 <div id="modal"><div class="box" id="mb"></div></div>
 
-<script src="say.js"></script>
+<script src="say.js?v=2"></script>
 <script>
 /* 한강제일설비 장부 — 설비 현장·매출·마진 기록 (아로하와 별도 DB) */
 /* 비밀번호 찾기 메일로 들어왔는지 (로그인 처리하면서 주소가 지워지기 전에 확인) */
@@ -357,7 +358,7 @@ function jobM(id, day){
   PH = [...(j.photos || [])]; PH0 = isOwner ? [] : [...PH]; IT = (j.items || []).map(x => ({...x})); if (!IT.length) IT.push({ name:'', qty:1, price:0 });
   const n = (k, l, ph='') => `<div><label>${l}</label><input name="${k}" inputmode="numeric" ${k==='amount'?'onfocus="this.dataset.auto=0"':''} value="${j[k] ? (+j[k]).toLocaleString('ko-KR') : ''}" placeholder="${ph||'0'}" oninput="numFmt(this);calc()"></div>`;
   modal(`<h2>${isOwner ? (id ? '현장 수정' : '새 현장') : (id ? '견적 수정' : '새 견적')}</h2>
-  ${id ? '' : sayBox()}
+  ${sayBox(id)}
   <form id="jf" onsubmit="return false">
   <div class="chips own" id="stc" style="margin-bottom:12px">${Object.entries(ST).map(([v,t]) => `<button type="button" data-v="${v}" class="${j.status===v?'on':''}">${t}</button>`).join('')}</div>
   <div class="f">
@@ -405,7 +406,7 @@ function jobM(id, day){
     <button type="button" class="btn s" onclick="closeM()">닫기</button><button type="button" class="btn s" onclick="saveJob('${id||''}', true)">견적서</button><button type="button" class="btn y" id="sv" onclick="saveJob('${id||''}')">저장</button></div>
   </form>`);
   $('#stc').onclick = e => { const b = e.target.closest('button'); if (!b) return; $('#stc').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); };
-  calc(); drawPh(); itDraw(); if (!id) sayBind();
+  calc(); drawPh(); itDraw(); sayBind();
 }
 function numFmt(i){ const v = i.value.replace(/[^\d]/g,''); i.value = v ? (+v).toLocaleString('ko-KR') : ''; }
 const fv = k => { const e = $('#jf').elements[k]; return e ? (e.type === 'checkbox' ? e.checked : e.value) : ''; };

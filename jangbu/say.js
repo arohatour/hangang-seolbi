@@ -109,9 +109,56 @@ function parse(raw, today, set){
   if (o.status !== 'quote' && !o.amount) ask.unshift('금액');
   if (!o.customer_name) ask.push('손님 이름');
   Object.keys(o).forEach(k => o[k] === undefined && delete o[k]);
-  return { o, ask, time };
+  return { o, ask, time, paidAll };
 }
-if (typeof module !== 'undefined') { module.exports = { parse }; return; }
+
+/* 이미 있는 현장 고치기: 말한 것만 바꾸고 나머지는 그대로 둠. 말한 문장은 메모 끝에 남김 */
+function upd(raw, today, set, job){
+  const sched = /바꿔|바꾸|바꿨|변경|옮겨|옮기|옮겼|미뤄|미루|미뤘|당겨|당기|당겼|연기|예약|잡았|잡혔|잡아/.test(raw);
+  const t = String(raw).replace(/(내일|모레|글피|오늘|요일)(?:으로|로)(?=\s|$)/g,'$1 ').replace(/(\d{1,2}일)(?:으로|로|에)?(?=\s|$)/g, sched ? '$1 방문' : '$1');
+  const { o, ask:a0, paidAll } = parse(t, today, set), u = {}, ask = a0.filter(x => /원/.test(x) && x !== '금액');
+  if (sched){ if (o.job_date) u.job_date = o.job_date; if (o.job_time) u.job_time = o.job_time; }
+  ['material_cost','labor_cost','other_cost'].forEach(k => { if (o[k]) u[k] = o[k] + (/추가|더\s*(들|썼|샀|나)/.test(raw) ? job[k]||0 : 0); });
+  /* 받은 돈: 전에 받은 것이 있고 합쳐도 총액을 안 넘으면 더함 (계약금 → 잔금) */
+  const had = job.paid_amount||0, pay = v => { u.paid_amount = had && had + v <= (job.amount||0) ? had + v : v; };
+  if (o.amount){
+    if (paidAll && job.amount && !/총|받을\s*금액|견적|금액/.test(raw)) pay(o.amount);
+    else { u.amount = o.amount; if (o.paid_amount) u.paid_amount = o.paid_amount; }
+  } else if (o.paid_amount) pay(o.paid_amount);
+  else if (paidAll){ if (job.amount) u.paid_amount = job.amount; else ask.push('받은 금액'); }
+  if (u.paid_amount) u.paid_date = o.job_date && !sched && o.job_date <= today ? o.job_date : today;
+  if (o.material_doc) u.material_doc = true;
+  if (o.receipt) u.receipt = o.receipt;
+  if (o.pay_method && (u.paid_amount || o.receipt)) u.pay_method = o.pay_method;
+  const w = String(raw).replace(/(입금|수금|예약|연락|전화|변경|결제|약속|주문|견적)\S*\s*(했|완료)\S*/g,' ');
+  if (/취소(?!\s*(안|아니))/.test(raw)) u.status = 'cancel';
+  else if (/완료|끝났|끝냈|끝냄|마쳤|갈았|고쳤|(교체|설치|수리|작업|공사)\S{0,2}\s*(다\s*)?(했|함)/.test(w)) u.status = 'done';
+  else if (/예약|잡았|잡혔|잡아/.test(raw)) u.status = 'booked';
+  if (u.status === job.status) delete u.status;
+  if (u.status === 'done' && (u.job_date || job.job_date) > today) ask.push('작업 날짜 (아직 안 온 날짜예요)');
+  if (u.paid_amount && !u.status && job.status === 'booked' && job.job_date <= today) ask.push("작업도 끝났으면 아래에서 '완료'를 눌러 주세요");
+  if (o.phone) u.phone = o.phone;
+  if (o.address && (!job.address || /주소/.test(raw))) u.address = o.address;
+  ['customer_name','work_type','source'].forEach(k => { if (o[k] && !job[k]) u[k] = o[k]; });
+  if (!Object.keys(u).length) ask.push('바꿀 내용을 못 알아들어서 메모에만 적었어요');
+  u.memo = (job.memo ? job.memo + '\n' : '') + `${+today.slice(5,7)}/${+today.slice(8)} 말한 내용: ${String(raw).trim()}`;
+  return { o:u, ask };
+}
+
+/* 말한 문장에 맞는 현장 찾기: 손님 이름·연락처·동네·날짜 */
+function find(raw, today, set, jobs){
+  const ns = String(raw).replace(/\s/g,''), { o } = parse(raw, today, set), num = ns.replace(/-/g,'');
+  return jobs.filter(j => j.status !== 'cancel').map(j => {
+    let p = 0; const n = (j.customer_name||'').replace(/\s/g,'').replace(/님$/,'');
+    if (n.length > 1 && ns.includes(n)) p += 5;
+    const ph = (j.phone||'').replace(/\D/g,''); if (ph.length > 8 && (num.includes(ph) || new RegExp('(^|\\D)' + ph.slice(-4) + '(?=번|\\s|$)').test(raw))) p += 5;
+    let ad = 0; (j.address||'').split(/\s+/).forEach(x => { if (/^[가-힣]{2,}\d*(동|읍|면|리|아파트|빌라|마을|단지|타운)$/.test(x) && ns.includes(x.replace(/아파트$/,''))) ad += 2; }); p += Math.min(ad, 4);
+    if (o.job_date && o.job_date === j.job_date) p += 2;
+    if (p && o.work_type && o.work_type === j.work_type) p += 1;
+    return { j, p };
+  }).filter(x => x.p > 1).sort((a,b) => b.p - a.p || Math.abs(Date.parse(a.j.job_date) - Date.parse(today)) - Math.abs(Date.parse(b.j.job_date) - Date.parse(today))).slice(0,5).map(x => x.j);
+}
+if (typeof module !== 'undefined') { module.exports = { parse, upd, find }; return; }
 
 /* ---------- 새 현장 화면의 '말로 쓰기' 칸 ---------- */
 const st = document.createElement('style');
@@ -121,33 +168,38 @@ st.textContent = `.say{background:#fffbe6;border:2px solid var(--y);border-radiu
 document.head.append(st);
 const SR = root.SpeechRecognition || root.webkitSpeechRecognition;
 const LB = { job_date:'날짜', job_time:'방문 시간', work_type:'작업 종류', customer_name:'손님', phone:'연락처', address:'주소', detail:'작업 내용', source:'들어온 곳', amount:'받을 금액', material_cost:'자재비', labor_cost:'인건비', other_cost:'기타 경비', paid_amount:'받은 돈', pay_method:'받는 방법', receipt:'증빙' };
-root.sayBox = () => `<div class="say"><b>말로 쓰기</b> <span class="muted">말하면 아래 칸이 채워져요</span>
-  <textarea id="sayt" maxlength="500" placeholder="예: 구래동 김사장님 수전 교체 15만 원, 자재 3만 원, 돈 받았어"></textarea>
-  <div class="bt">${SR ? '<button type="button" class="btn s" id="sayr">🎤 말하기</button>' : ''}<button type="button" class="btn y" id="sayf">칸 채우기</button></div><div class="rs" id="says"></div></div>`;
-let last = [], rec = null;
+const cur1 = () => sayJob ? '예: 돈 다 받았어 / 1월 20일 오후 3시로 바꿔줘' : '예: 구래동 김사장님 수전 교체 15만 원, 자재 3만 원, 돈 받았어';
+const micB = '<button type="button" class="btn s" id="sayr">🎤 말하기</button>';
+root.sayBox = id => { sayJob = id || null; return `<div class="say"><b>말로 ${id ? '고치기' : '쓰기'}</b> <span class="muted">${id ? '말한 것만 바뀌어요' : '말하면 아래 칸이 채워져요'}</span>
+  <textarea id="sayt" maxlength="500" placeholder="${cur1()}"></textarea>
+  <div class="bt">${SR ? micB : ''}<button type="button" class="btn y" id="sayf">칸 채우기</button></div><div class="rs" id="says"></div></div>`; };
+let last = [], rec = null, sayJob = null;
 root.sayStop = () => { if (rec) try { rec.abort(); } catch(e){} rec = null; };
 root.sayFill = () => {
   const t = $('#sayt').value.trim(); if (!t) return $('#sayt').focus();
-  const { o, ask, time } = parse(t, today(), S), e = $('#jf').elements, money = /amount|cost/, got = [];
-  /* 다시 채울 때: 지난번에 말로 채운 칸만 비우고, 손으로 고친 칸은 그대로 둠 */
+  const e = $('#jf').elements, money = /amount|cost/, got = [], hand = [];
+  /* 다시 채울 때: 지난번에 말로 채운 칸만 되돌리고, 손으로 고친 칸은 그대로 둠 */
   last.forEach(([k, v, was]) => { const x = e[k]; if (!x) return; if (x.type === 'checkbox') x.checked = was; else if (x.value === v) x.value = was; x.classList.remove('filled'); }); last = [];
-  const hand = [];
+  const job = sayJob && JOBS.find(x => x.id === sayJob), { o, ask, time } = job ? upd(t, today(), S, job) : parse(t, today(), S);
+  const show = (k, v) => money.test(k) ? won(String(v).replace(/,/g,'')) : v;
   Object.entries(o).forEach(([k, v]) => {
     const x = e[k]; if (k === 'status' || !x || (!isOwner && x.closest('.own'))) return;
     const was = x.type === 'checkbox' ? x.checked : x.value;
     if (x.dataset.hand === '1'){ if (LB[k]) hand.push(LB[k]); return; }
     if (x.type === 'checkbox') x.checked = v; else x.value = money.test(k) ? v.toLocaleString('ko-KR') : v;
+    if (job && was === (x.type === 'checkbox' ? x.checked : x.value)) return;
     last.push([k, x.value, was]); x.classList.add('filled');
-    if (LB[k]) got.push(`${LB[k]} <b>${esc(money.test(k) ? won(v) : v)}</b>`);
+    if (LB[k]) got.push(`${LB[k]} ${job && was ? `<span class="muted">${esc(show(k, was))} →</span> ` : ''}<b>${esc(show(k, x.value))}</b>`);
   });
-  if (isOwner) $('#stc').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === o.status));
+  const st1 = o.status || (job && job.status); /* 말에 상태가 없으면 원래대로 */
+  if (isOwner) $('#stc').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === st1));
   calc();
-  $('#says').innerHTML = `${isOwner ? `<b>${ST[o.status]}</b> · ` : ''}${got.join(' · ')}${time && !o.job_time ? ` · 시간 <b>${esc(time)}</b> (메모)` : ''}${ask.length ? `<div class="no">확인해 주세요: ${esc(ask.join(', '))}</div>` : ''}${hand.length ? `<div class="muted">직접 쓰신 칸은 그대로 뒀어요: ${hand.join(', ')}</div>` : ''}<div class="muted">노란 칸을 확인하고 맨 아래 [저장]을 눌러 주세요.</div>`;
+  if (isOwner && (!job || o.status)) got.unshift(`${job ? '상태 ' : ''}<b>${ST[o.status]}</b>`);
+  $('#says').innerHTML = `${got.join(' · ')}${time && !o.job_time ? ` · 시간 <b>${esc(time)}</b> (메모)` : ''}${ask.length ? `<div class="no">확인해 주세요: ${esc(ask.join(', '))}</div>` : ''}${hand.length ? `<div class="muted">직접 쓰신 칸은 그대로 뒀어요: ${hand.join(', ')}</div>` : ''}<div class="muted">노란 칸을 확인하고 [저장]을 눌러 주세요.</div>
+    <button type="button" class="btn y" style="width:100%;margin-top:8px" onclick="$('#sv').click()">저장</button>`;
 };
-root.sayBind = () => {
-  last = []; if (!$('#sayt')) return;
-  $('#jf').addEventListener('input', ev => { if (ev.target.name && ev.isTrusted){ ev.target.dataset.hand = ev.target.value || ev.target.type === 'checkbox' ? '1' : ''; ev.target.classList.remove('filled'); } });
-  $('#sayf').onclick = sayFill;
+/* 말하기 버튼: 끝나면 done 실행 */
+function mic(done){
   const b = $('#sayr'); if (!b) return;
   b.onclick = () => {
     if (rec) return rec.stop();
@@ -156,8 +208,31 @@ root.sayBind = () => {
     b.classList.add('rec'); b.textContent = '듣는 중…';
     r.onresult = ev => { t.value = (base ? base + ', ' : '') + [...ev.results].map(x => x[0].transcript).join('').trim(); ok = true; };
     r.onerror = ev => { if (ev.error === 'not-allowed') alert('마이크가 막혀 있어요. 주소창 옆 설정에서 마이크를 허용해 주세요.'); };
-    r.onend = () => { if (rec === r) rec = null; if (!b.isConnected) return; b.classList.remove('rec'); b.textContent = '🎤 더 말하기'; if (ok) sayFill(); };
+    r.onend = () => { if (rec === r) rec = null; if (!b.isConnected) return; b.classList.remove('rec'); b.textContent = '🎤 더 말하기'; if (ok) done(); };
     try { r.start(); } catch(e){ rec = null; b.classList.remove('rec'); b.textContent = '🎤 말하기'; }
   };
+}
+root.sayBind = () => {
+  last = []; if (!$('#sayt')) return;
+  $('#jf').addEventListener('input', ev => { if (ev.target.name && ev.isTrusted){ ev.target.dataset.hand = ev.target.value || ev.target.type === 'checkbox' ? '1' : ''; ev.target.classList.remove('filled'); } });
+  $('#sayf').onclick = sayFill; mic(sayFill);
 };
+/* 바깥 🎤 버튼: 바로 듣고, 맞는 현장이 있으면 고르게 함 */
+root.sayOpen = () => {
+  modal(`<div class="say" style="margin:0"><b>말하기</b> <span class="muted">새 현장도, 적어 둔 현장도 돼요</span>
+    <textarea id="sayt" maxlength="500" placeholder="예: 구래동 김사장님 돈 다 받았어"></textarea>
+    <div class="bt">${SR ? micB : ''}<button type="button" class="btn y" id="sayf">다음</button></div></div><div id="says"></div>
+    <div class="act"><button type="button" class="btn s" onclick="closeM()">닫기</button></div>`);
+  $('#sayf').onclick = sayPick; mic(sayPick);
+  if (SR) $('#sayr').click(); else $('#sayt').focus();
+};
+root.sayPick = () => {
+  const t = $('#sayt').value.trim(); if (!t) return $('#sayt').focus();
+  sayStop();
+  const c = find(t, today(), S, JOBS); if (!c.length) return sayGo('');
+  $('#says').innerHTML = `<div class="sec">어느 현장이에요?</div>${c.map(j => `<div class="row" onclick="sayGo('${j.id}')"><div><div>${esc(j.customer_name || '이름 없음')} <span class="tag ${j.status==='done'?'g':'y'}">${ST[j.status]}</span></div>
+    <div class="s">${dt(j.job_date, j.job_time)} · ${esc(j.work_type || '')}${j.address ? ' · ' + esc(j.address.split(' ').slice(0,3).join(' ')) : ''}</div></div><div class="a">${won(j.amount)}</div></div>`).join('')}
+    <button type="button" class="btn s" style="width:100%;margin-top:10px" onclick="sayGo('')">이 중에 없어요 · 새 현장으로 적기</button>`;
+};
+root.sayGo = id => { const t = $('#sayt').value; jobM(id || undefined); $('#sayt').value = t; sayFill(); $('#modal').scrollTop = 0; };
 })(typeof window !== 'undefined' ? window : globalThis);
