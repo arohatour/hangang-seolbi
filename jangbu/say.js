@@ -33,9 +33,12 @@ function parse(raw, today, set){
   || cut(new RegExp('([월화수목금토일])요일' + J), a => { const past = /했|갈았|교체함|완료|끝났/.test(s); let d = mon + W.indexOf(a[1])*DAY; if (past ? d > T0 : d < T0) d += past ? -7*DAY : 7*DAY; set1(d); })
   || cut(/(?<![\d월])\s(\d{1,2})일(?:에|날)?\s(?=(?:오전|오후|아침|저녁|\d{1,2}시|방문|예약|작업))/, a => { if (+a[1] < 1 || +a[1] > 31) return false; const n = new Date(T0); let d = Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), a[1]); if (d < T0) d = Date.UTC(n.getUTCFullYear(), n.getUTCMonth()+1, a[1]); set1(d); });
 
-  /* 시간 (장부에 시간 칸이 없어 메모에 적음) */
+  /* 방문 시간: 오전·오후를 안 말하면 1~6시는 오후로 봄 */
   let time = '';
-  cut(/(오전|오후|아침|저녁|낮|밤)?\s*(\d{1,2}|한|두|세|네|다섯|여섯|일곱|여덟|아홉|열|열한|열두)\s*시(?!간|공|설)\s*(반|\d{1,2}\s*분)?(?:에|쯤|정도|까지)*/, a => { time = [a[1], a[2]+'시', a[3]].filter(Boolean).join(' '); });
+  cut(/(오전|오후|아침|저녁|낮|밤)?\s*(\d{1,2}|한|두|세|네|다섯|여섯|일곱|여덟|아홉|열|열한|열두)\s*시(?!간|공|설)\s*(반|\d{1,2}\s*분)?(?:에|쯤|정도|까지)*/, a => { time = [a[1], a[2]+'시', a[3]].filter(Boolean).join(' ');
+    let h = /\d/.test(a[2]) ? +a[2] : ['','한','두','세','네','다섯','여섯','일곱','여덟','아홉','열','열한','열두'].indexOf(a[2]); const m = a[3] === '반' ? 30 : parseInt(a[3]) || 0;
+    if (/오전|아침/.test(a[1]) || a[1] === '밤' && h === 12) h = h === 12 ? 0 : h; else if (h < 12 && (/오후|저녁|밤|낮/.test(a[1]) && !(a[1] === '낮' && h > 9) || !a[1] && h >= 1 && h <= 6)) h += 12;
+    if (h < 24 && m < 60) o.job_time = String(h).padStart(2,'0') + ':' + String(m).padStart(2,'0'); });
 
   /* 돈 */
   const mm = [...s.matchAll(MONEY)].map(m => {
@@ -102,7 +105,7 @@ function parse(raw, today, set){
     .filter(x => /[가-힣]{2}/.test(x) && !/받|입금|현금|카드|계좌|이체|영수증|계산서|자재|부속|재료|인건비|일당|기름|주유|주차|경비|수금|미수|외상|깎|할인|계약금|선금/.test(x) && !/^(들었\S*|들어\S*|썼\S*|줬\S*|나왔\S*|했\S*|중에?|그리고|이랑|하고|정도)$/.test(x))
     .map(x => x.replace(/\s*(했어|했어요|했음|했습니다|해줬어|해 줬어|함|하고|이요|이야|요)$/,'')).filter(Boolean);
   if (d.length) o.detail = d.join(', ');
-  o.memo = (time ? `시간: ${time}\n` : '') + `말한 내용: ${String(raw).trim()}`;
+  o.memo = (time && !o.job_time ? `시간: ${time}\n` : '') + `말한 내용: ${String(raw).trim()}`;
   if (o.status !== 'quote' && !o.amount) ask.unshift('금액');
   if (!o.customer_name) ask.push('손님 이름');
   Object.keys(o).forEach(k => o[k] === undefined && delete o[k]);
@@ -117,7 +120,7 @@ st.textContent = `.say{background:#fffbe6;border:2px solid var(--y);border-radiu
 .filled{background:#fff4c2!important;border-color:var(--y)!important}`;
 document.head.append(st);
 const SR = root.SpeechRecognition || root.webkitSpeechRecognition;
-const LB = { job_date:'날짜', work_type:'작업 종류', customer_name:'손님', phone:'연락처', address:'주소', detail:'작업 내용', source:'들어온 곳', amount:'받을 금액', material_cost:'자재비', labor_cost:'인건비', other_cost:'기타 경비', paid_amount:'받은 돈', pay_method:'받는 방법', receipt:'증빙' };
+const LB = { job_date:'날짜', job_time:'방문 시간', work_type:'작업 종류', customer_name:'손님', phone:'연락처', address:'주소', detail:'작업 내용', source:'들어온 곳', amount:'받을 금액', material_cost:'자재비', labor_cost:'인건비', other_cost:'기타 경비', paid_amount:'받은 돈', pay_method:'받는 방법', receipt:'증빙' };
 root.sayBox = () => `<div class="say"><b>말로 쓰기</b> <span class="muted">말하면 아래 칸이 채워져요</span>
   <textarea id="sayt" maxlength="500" placeholder="예: 구래동 김사장님 수전 교체 15만 원, 자재 3만 원, 돈 받았어"></textarea>
   <div class="bt">${SR ? '<button type="button" class="btn s" id="sayr">🎤 말하기</button>' : ''}<button type="button" class="btn y" id="sayf">칸 채우기</button></div><div class="rs" id="says"></div></div>`;
@@ -139,7 +142,7 @@ root.sayFill = () => {
   });
   if (isOwner) $('#stc').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === o.status));
   calc();
-  $('#says').innerHTML = `${isOwner ? `<b>${ST[o.status]}</b> · ` : ''}${got.join(' · ')}${time ? ` · 시간 <b>${esc(time)}</b> (메모)` : ''}${ask.length ? `<div class="no">확인해 주세요: ${esc(ask.join(', '))}</div>` : ''}${hand.length ? `<div class="muted">직접 쓰신 칸은 그대로 뒀어요: ${hand.join(', ')}</div>` : ''}<div class="muted">노란 칸을 확인하고 맨 아래 [저장]을 눌러 주세요.</div>`;
+  $('#says').innerHTML = `${isOwner ? `<b>${ST[o.status]}</b> · ` : ''}${got.join(' · ')}${time && !o.job_time ? ` · 시간 <b>${esc(time)}</b> (메모)` : ''}${ask.length ? `<div class="no">확인해 주세요: ${esc(ask.join(', '))}</div>` : ''}${hand.length ? `<div class="muted">직접 쓰신 칸은 그대로 뒀어요: ${hand.join(', ')}</div>` : ''}<div class="muted">노란 칸을 확인하고 맨 아래 [저장]을 눌러 주세요.</div>`;
 };
 root.sayBind = () => {
   last = []; if (!$('#sayt')) return;
