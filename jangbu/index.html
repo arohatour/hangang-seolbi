@@ -110,7 +110,7 @@ const addMonths = (d, n) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCMont
 const ST = { quote:'견적만', booked:'예약', done:'완료', cancel:'취소' };
 const PAY = ['계좌이체','현금','카드','미정'];
 const RCPT = ['미발행','현금영수증','세금계산서','카드 결제'];
-let S = { work_types:[], sources:[], as_months:12, biz:{}, quote_valid_days:14, quote_note:'' }, JOBS = [], cur = 'home', isOwner = false, ME = {}, SH = [];
+let S = { work_types:[], sources:[], as_months:12, biz:{}, quote_valid_days:14, quote_note:'' }, JOBS = [], cur = 'home', isOwner = false, ME = {}, SH = [], AP = [];
 async function q(p){ const r = await p; if (r.error){ alert('오류: ' + r.error.message); throw r.error; } return r.data; }
 const margin = j => (j.amount||0) - (j.material_cost||0) - (j.labor_cost||0) - (j.other_cost||0);
 const unpaid = j => j.status === 'done' ? Math.max(0, (j.amount||0) - (j.paid_amount||0)) : 0;
@@ -133,8 +133,7 @@ async function init(){
   isOwner = ME.role === 'owner'; roleUI();
   if (!ME.org){
     $('#hd').style.display = 'none'; $('#fab').style.display = 'none';
-    M.innerHTML = `<div class="card login"><h2>승인 대기</h2><p>대표님이 설정에서 이 이메일을 추가하면 쓸 수 있어요.</p><button class="btn s" onclick="logout()">로그아웃</button></div>`;
-    return;
+    return applyView();
   }
   const set = await q(sb.from('seolbi_settings').select('data').eq('org', ME.org).maybeSingle());
   if (set && set.data) S = Object.assign(S, set.data);
@@ -158,6 +157,20 @@ function loginView(){
   $('#fg').onclick = async e => { e.preventDefault(); const email = $('#em').value.trim() || prompt('가입한 이메일') || ''; if (!email) return;
     const r = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname }); if (r.error) return alert(r.error.message); alert('메일을 보냈어요. 메일의 링크를 누르면 새 비밀번호를 정할 수 있어요.'); };
   $('#go').onclick = go; $('#pw').onkeydown = e => { if (e.key === 'Enter') go(); };
+}
+/* 가입한 기사님: 상호 적어 신청 → 승인 대기 */
+async function applyView(edit){
+  const a = await q(sb.rpc('seolbi_apply_me')), out = '<button class="btn s" onclick="logout()">로그아웃</button>';
+  const box = (h, b) => { M.innerHTML = `<div class="card login"><h2>${h}</h2>${b}</div>`; };
+  if (a.state === 'stopped') return box('지금은 쓸 수 없어요', `<p>장부가 멈춰 있어요. 한강제일설비에 연락해 주세요.</p>${out}`);
+  if (a.state === 'declined') return box('승인되지 않았어요', `<p>한강제일설비에 연락해 주세요.</p>${out}`);
+  if (a.state === 'pending' && !edit) return box('승인 기다리는 중', `<p><b>${esc(a.name)}</b>(으)로 신청했어요. 승인되면 바로 쓸 수 있어요.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn y" onclick="location.reload()">승인됐는지 확인</button><button class="btn s" onclick="applyView(true)">상호 고치기</button>${out}</div>`);
+  box(edit ? '상호 고치기' : '장부 신청하기', `<label>상호나 이름</label><input id="apn" maxlength="30" value="${esc(a.name || '')}" placeholder="예: 김철수설비">
+    <p class="muted">장부 이름과 견적서에 이 상호가 나와요.</p><button class="btn y" style="width:100%" id="apg">${edit ? '저장' : '신청하기'}</button>
+    ${edit ? '' : `<p class="muted">다른 분 장부를 같이 보기로 하셨으면 신청하지 말고, 가입한 이메일을 그분께 알려 주세요.</p>`}<p style="margin-bottom:0">${out}</p>`);
+  $('#apg').onclick = async e => { e.target.disabled = true; try { const r = await q(sb.rpc('seolbi_apply', { p_name: $('#apn').value })); if (r !== 'ok') return alert(r); ping(); await applyView(); } finally { e.target.disabled = false; } };
+  $('#apn').onkeydown = e => { if (e.key === 'Enter') $('#apg').click(); };
 }
 /* 새 비밀번호 정하기 (메일 링크로 들어왔을 때) */
 function pwView(){
@@ -193,6 +206,7 @@ async function loadJobs(){
     JOBS.push(...d); if (d.length < 1000) break;
   }
   SH = isOwner ? await q(sb.rpc('seolbi_share_list')) : [];
+  AP = isOwner && ME.home ? await q(sb.rpc('seolbi_apply_list')) : [];
 }
 function go(k){ cur = k; document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.k === k)); V[k](); window.scrollTo(0,0); }
 $('#nav').onclick = e => { const k = e.target.closest('button')?.dataset.k; if (k) go(k); };
@@ -213,7 +227,7 @@ V.home = () => {
     <div class="st"><div class="l">${+ym.slice(5)}월 완료 현장</div><div class="v">${mon.length}건</div></div>
     <div class="st"><div class="l">못 받은 돈</div><div class="v" style="color:${unSum?'var(--r)':'inherit'}">${man(unSum)}</div></div>
   </div>
-  ${shareCards()}${quoteCards()}
+  ${applyCard()}${shareCards()}${quoteCards()}
   ${un.length ? `<div class="card"><h2>못 받은 돈 <span class="muted">${un.length}건</span></h2>${un.map(j => rowH(j, `<span style="color:var(--r)">${won(unpaid(j))}</span>`)).join('')}</div>` : ''}
   <div class="card"><h2>예약된 현장 <span class="muted">${bk.length}건</span></h2>${bk.map(j => j.dir ? rowS(j) : rowH(j, j.job_date.slice(5).replace('-','/') + (hm(j) ? ' ' + hm(j) : ''))).join('') || '<p class="muted">없음</p>'}</div>
   <div class="card"><h2>A/S 기간 남은 현장 <span class="muted">${as.length}건</span></h2>${as.slice(0,30).map(j => rowH(j, `~${j.as_until.slice(2).replaceAll('-','.')}`)).join('') || '<p class="muted">없음</p>'}</div>`;
@@ -222,6 +236,24 @@ function rowH(j, right){
   return `<div class="row" onclick="jobM('${j.id}')"><div><div>${esc(j.customer_name || '이름 없음')} <span class="tag ${j.status==='done'?'g':j.status==='cancel'?'':'y'}">${ST[j.status]}</span>${shOf(j.id).map(x => `<span class="tag ${x.status==='accepted'?'b':''}">${esc(x.other)} ${x.done_at?'작업 끝':x.status==='accepted'?'같이':'답 대기'}</span>`).join('')}</div>
     <div class="s">${j.job_date.slice(5).replace('-','/')} · ${esc(j.work_type || '')}${j.address ? ' · ' + esc(j.address.split(' ').slice(0,3).join(' ')) : ''}</div></div><div class="a">${right}</div></div>`;
 }
+
+/* ---------- 가입 신청 승인 (한강제일설비 대표만) ---------- */
+function applyCard(){
+  return AP.length ? `<div class="card" style="border:2px solid var(--y)"><h2>장부 가입 신청 <span class="muted">${AP.length}건</span></h2>${AP.map((a,i) => `<div style="padding:10px 2px;border-bottom:1px solid var(--line)">
+      <div><b>${esc(a.name)}</b></div><div class="muted" style="margin-top:2px">${esc(a.email)} · ${dt(kday(a.created_at))} 신청</div>
+      <div style="display:flex;gap:8px;margin-top:9px"><button class="btn y" style="flex:1" onclick="apOk(${i})">승인</button><button class="btn s" style="flex:1" onclick="apNo(${i})">거절</button></div></div>`).join('')}</div>` : '';
+}
+const apRe = async () => { closeM(); await loadJobs(); go(cur); };
+function apOk(i){
+  const a = AP[i]; nameM('가입 승인', a.name, `${esc(a.email)}<br>자기 장부를 따로 쓰게 돼요. 서로 장부는 안 보여요.`, '승인', n => sb.rpc('seolbi_org_add', { p_email: a.email, p_name: n }));
+}
+async function apNo(i){ if (!confirm(AP[i].name + ' 신청을 거절할까요?')) return; const r = await q(sb.rpc('seolbi_apply_decline', { p_user: AP[i].user_id })); if (r !== 'ok') alert(r); apRe(); }
+/* 상호를 확인·수정하고 저장하는 창 */
+function nameM(title, name, info, btn, run){
+  modal(`<h2>${title}</h2><label>상호나 이름</label><input id="nmv" maxlength="30" value="${esc(name)}"><p class="muted">${info}</p><div class="act"><button class="btn s" onclick="closeM()">닫기</button><button class="btn y" id="nmg">${btn}</button></div>`);
+  $('#nmg').onclick = async e => { e.target.disabled = true; try { const r = await q(run($('#nmv').value)); if (r !== 'ok') return alert(r); await apRe(); } finally { e.target.disabled = false; } };
+}
+function orgRe(b){ nameM('상호 고치기', b.dataset.n, '그분 장부 이름과 견적서 상호가 같이 바뀌어요. 견적서 상호를 그분이 직접 바꿨으면 그건 그대로 둬요.', '저장', n => sb.rpc('seolbi_org_rename', { p_org: b.dataset.o, p_name: n })); }
 
 /* ---------- 같이 하기: 요청 → 수락하면 양쪽 달력에 표시 ---------- */
 const hm = j => (j.job_time || '').slice(0,5);
@@ -609,10 +641,10 @@ V.set = async () => {
   <div class="card"><h2>내 장부를 같이 볼 사람</h2><p class="muted">대표님은 항상 볼 수 있어요. 다른 사람(예: 사모님)은 이 화면에서 먼저 가입한 뒤, 여기서 그 이메일을 추가하면 돼요.</p>
     ${mem.map(m => `<div class="list-x"><span>${esc(m.email)}${m.role==='owner'?' <span class="tag y">대표</span>':''}</span>${isOwner&&m.role!=='owner'?`<button class="btn s sm" data-e="${esc(m.email)}" onclick="setMem(this.dataset.e,false)">빼기</button>`:''}</div>`).join('') || '<p class="muted">없음</p>'}
     ${isOwner ? `<div style="display:flex;gap:6px;margin-top:8px"><input id="mem" type="email" placeholder="이메일"><button class="btn sm" onclick="setMem($('#mem').value,true)">추가</button></div><p class="muted" style="margin:8px 0 0">추가한 사람은 견적 등록·수정만 할 수 있어요. 삭제, 매출·마진, 설정은 대표만 돼요.</p>` : ''}</div>
-  ${ME.home && isOwner ? `<div class="card"><h2>따로 쓰는 기사님</h2><p class="muted">자기 장부를 따로 쓰는 분이에요. 서로 장부는 안 보이고, 요청해서 수락한 현장만 같이 보여요. 그분이 이 화면에서 먼저 가입한 뒤 추가해 주세요.</p>
-    ${og.map(o => `<div class="list-x"><span>${esc(o.name)}${o.active ? '' : ' <span class="tag r">멈춤</span>'}<br><span class="muted">${esc(o.email)}</span></span><button class="btn s sm" onclick="orgOn('${o.id}',${!o.active})">${o.active ? '멈추기' : '다시 쓰기'}</button></div>`).join('')}
+  ${applyCard()}${ME.home && isOwner ? `<div class="card"><h2>따로 쓰는 기사님</h2><p class="muted">자기 장부를 따로 쓰는 분이에요. 서로 장부는 안 보이고, 요청해서 수락한 현장만 같이 보여요. 그분이 장부 주소에서 가입하고 상호를 적어 신청하면 여기와 홈에 떠요.</p>
+    ${og.map(o => `<div class="list-x"><span>${esc(o.name)}${o.active ? '' : ' <span class="tag r">멈춤</span>'}<br><span class="muted">${esc(o.email)}</span></span><button class="btn s sm" data-o="${o.id}" data-n="${esc(o.name)}" onclick="orgRe(this)">이름 수정</button><button class="btn s sm" onclick="orgOn('${o.id}',${!o.active})">${o.active ? '멈추기' : '다시 쓰기'}</button></div>`).join('')}
     <div class="f" style="margin-top:8px"><input id="ogn" maxlength="30" placeholder="상호나 이름"><input id="oge" type="email" placeholder="이메일"></div><div class="act" style="margin-top:8px"><button class="btn sm" onclick="orgAdd()">추가</button></div></div>` : ''}
-  ${isOwner ? `<div class="card"><h2>알림</h2><p class="muted">${ME.home ? '홈페이지 견적 요청이나 같이 하기' : '같이 하기'} 소식이 오면 이 휴대폰에 알림이 와요. 쓰는 기기마다 한 번씩 켜 주세요.</p><button class="btn sm" onclick="pushOn()">이 기기에서 알림 켜기</button></div>` : ''}
+  ${isOwner ? `<div class="card"><h2>알림</h2><p class="muted">${ME.home ? '홈페이지 견적 요청, 가입 신청, 같이 하기' : '같이 하기'} 소식이 오면 이 휴대폰에 알림이 와요. 쓰는 기기마다 한 번씩 켜 주세요.</p><button class="btn sm" onclick="pushOn()">이 기기에서 알림 켜기</button></div>` : ''}
   <div class="card"><h2>비밀번호 바꾸기</h2>${pwForm()}<div class="act"><button class="btn sm" onclick="setPw()">바꾸기</button></div></div>
   <div class="card"><h2>휴대폰 홈 화면에 앱처럼 두기</h2><p class="muted">크롬 메뉴(⋮) → '홈 화면에 추가'를 누르면 앱처럼 바로 열려요.</p></div>`;
 };
