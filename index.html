@@ -142,7 +142,7 @@ try{if(sessionStorage.getItem('hg_ok')==='1')document.getElementById('gate').rem
 <div class="prom">
 <div><b>상담한 사람이 갑니다</b><span>전화 받은 실장이 직접 와서 끝까지 마무리해요.</span></div>
 <div><b>비용 먼저 말씀드려요</b><span>원인 확인하고 금액을 안내한 뒤에 시작해요.</span></div>
-<div><b>사진으로 보고드려요</b><span>작업 전과 후를 찍어서 무엇을 했는지 보여드려요.</span></div>
+<div><b>사진으로 보고드려요</b><span>작업 전과 후를 찍어서 보여드리고, 시공 후 12개월 동안 A/S 해드려요.</span></div>
 </div>
 </div></section>
 
@@ -228,6 +228,9 @@ try{if(sessionStorage.getItem('hg_ok')==='1')document.getElementById('gate').rem
 (function(){
  var sb=supabase.createClient('https://ahlboiggplrrgrfzvfvx.supabase.co','sb_publishable_JNwvSu1i3DAB8znpTEfQgw_2QEIRkPR');
  var $=function(i){return document.getElementById(i)},PH=[];
+ /* 어디서 들어왔는지: 링크의 ?from= 먼저, 없으면 직전 사이트로 판단 */
+ var FROM=(function(){var f=(new URLSearchParams(location.search).get('from')||'').toLowerCase(),h='';if(/^(blog|place|daangn|soomgo|card)$/.test(f))return f;try{h=new URL(document.referrer).hostname}catch(e){}
+  return /(^|\.)blog\.naver\.com$/.test(h)?'blog':/^(m\.)?(map|place)\.naver\.com$|^(pcmap|m)\.place\.naver\.com$/.test(h)?'place':/(^|\.)daangn\.com$/.test(h)?'daangn':/(^|\.)soomgo\.com$/.test(h)?'soomgo':null})();
  function shrink(f){return createImageBitmap(f).then(function(img){var s=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return new Promise(function(r){c.toBlob(r,'image/jpeg',.8)})})}
  $('r_ph').addEventListener('change',function(){PH=[].slice.call(this.files,0,5);$('r_phs').innerHTML='';PH.forEach(function(f){var i=new Image();i.src=URL.createObjectURL(f);i.alt='';$('r_phs').appendChild(i)});if(this.files.length>5)msg('사진은 5장까지만 올라가요')});
  function msg(t,c){$('r_msg').textContent=t;$('r_msg').style.color=c||'#D64545'}
@@ -239,7 +242,7 @@ try{if(sessionStorage.getItem('hg_ok')==='1')document.getElementById('gate').rem
   try{
    var paths=[],bad=0;
    for(var i=0;i<PH.length;i++){var blob=await shrink(PH[i]).catch(function(){return null});if(!blob){bad++;continue}var p='req/'+crypto.randomUUID()+'.jpg';var r=await sb.storage.from('seolbi').upload(p,blob,{contentType:'image/jpeg'});if(r.error)bad++;else paths.push(p)}
-   var res=await sb.rpc('seolbi_request',{p_name:$('r_name').value,p_phone:ph,p_address:$('r_addr').value,p_work_type:$('r_type').value,p_detail:$('r_detail').value,p_wish:$('r_wish').value,p_photos:paths});
+   var res=await sb.rpc('seolbi_request',{p_name:$('r_name').value,p_phone:ph,p_address:$('r_addr').value,p_work_type:$('r_type').value,p_detail:$('r_detail').value,p_wish:$('r_wish').value,p_photos:paths,p_from:FROM});
    if(res.error)throw res.error;
    if(res.data!=='ok'){msg(res.data);b.disabled=false;b.textContent='견적 요청 보내기';return}
    sb.functions.invoke('seolbi-notify').catch(function(){});

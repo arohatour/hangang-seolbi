@@ -566,13 +566,16 @@ function quoteView(id){
   </div>
   ${isOwner && !b.bank ? '<p class="muted" style="margin:12px 0 0;color:var(--r)">입금 계좌가 비어 있어요. 설정 → 사업자 정보에 넣으면 견적서에 나와요. (이 문구는 손님에게 안 보여요)</p>' : ''}
   ${j.status === 'quote' ? `<p class="muted" style="margin:12px 0 0">${j.sent_at ? `${kday(j.sent_at).slice(5).replace('-','/')}에 보냄` : '아직 안 보냄'} · <a href="#" onclick="markSent('${j.id}', ${!j.sent_at});return false">${j.sent_at ? '보냄 취소' : '보냄으로 표시'}</a></p>` : ''}
+  <p class="muted" style="margin:10px 0 0">보내기를 누르면 “진행 답장 주세요” 문구가 복사돼요. 견적서를 보낸 뒤 붙여넣으세요.</p>
   <div class="act"><button class="btn s" onclick="closeM()">닫기</button><button class="btn s" onclick="jobM('${j.id}')">고치기</button><button class="btn s" onclick="window.print()">PDF 저장·인쇄</button><button class="btn s" onclick="qShare('${j.id}', true)">이미지 다운로드</button><button class="btn y" onclick="qShare('${j.id}')">문자·카톡으로 보내기</button></div>`);
 }
 async function markSent(id, on){
   await q(sb.from('seolbi_jobs').update({ sent_at: on ? new Date().toISOString() : null, is_new: false }).eq('id', id));
   await loadJobs(); go(cur); quoteView(id);
 }
+const quoteMsg = () => `${S.biz.name ? S.biz.name + '입니다. ' : ''}견적서 보내드립니다. 확인하시고 "진행"이라고 답장 주시면 일정 잡아드리겠습니다.`;
 async function qShare(id, dl){
+  if (!dl) navigator.clipboard?.writeText(quoteMsg()).catch(() => {});
   const jb = JOBS.find(x => x.id === id) || {}, name = (jb.customer_name || '').replace(/[\\/:*?"<>|]/g, '');
   if (!window.html2canvas) await new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); }).catch(() => alert('이미지 만들기 도구를 못 불러왔어요. PDF·인쇄로 저장해 주세요.'));
   if (!window.html2canvas) return;
